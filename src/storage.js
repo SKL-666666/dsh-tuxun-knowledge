@@ -1,5 +1,5 @@
 /**
- * 图寻插件的本地持久状态：证据账本与配额账本。
+ * 图像定位插件的本地持久状态：证据账本与配额账本。
  * 默认保存在 ~/.dsh-tuxun-state；可用 DSH_TUXUN_STATE_DIR 指向别的目录（自检/隔离环境）。
  * 写入使用同目录临时文件 + 原子替换；同一进程内按文件串行，避免并发工具调用互相覆盖。
  */
@@ -35,7 +35,7 @@ async function load(file, initial) {
     return JSON.parse(await readFile(statePath(file), 'utf8'))
   } catch (err) {
     if (err?.code === 'ENOENT') return structuredClone(initial)
-    throw new Error(`图寻插件状态文件损坏（${statePath(file)}）：${err?.message ?? err}`)
+    throw new Error(`图像定位插件状态文件损坏（${statePath(file)}）：${err?.message ?? err}`)
   }
 }
 

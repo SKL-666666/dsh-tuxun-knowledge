@@ -1,5 +1,5 @@
 /**
- * 图寻模式 · DSH 插件
+ * 图像定位模式 · DSH 插件
  * 工具：知识库多模式检索/读取/目录 + 证据账本 + 配额闸门 + 地理数据 + 百度识图反查；
  * UI 可用时另挂 /tuxun 速查命令。
  */
@@ -71,7 +71,7 @@ const cueAtlasTool = createCueAtlasTool({ decorate: withTimeNotice })
 function formatSearch(result, limit, { detail = 'compact' } = {}) {
   const { query, total, hits } = result
   const modeLabel = SEARCH_MODE_LABELS[result.mode] ?? result.mode ?? '智能加权'
-  if (result.error) return `图寻知识库检索失败：${result.error}`
+  if (result.error) return `本地定位知识库检索失败：${result.error}`
   const quality = result.quality ?? { level: 'unknown', label: '未评估', reason: '' }
   const compact = detail !== 'full'
   const expandedNote = result.expanded?.length
@@ -89,15 +89,15 @@ function formatSearch(result, limit, { detail = 'compact' } = {}) {
     : null
   if (!hits.length) {
     return [
-      `图寻知识库：没有检索到与“${query}”相关的文章（模式：${modeLabel}；检索强度：${quality.label}）。`,
+      `本地定位知识库：没有检索到与“${query}”相关的文章（模式：${modeLabel}；检索强度：${quality.label}）。`,
       quality.reason ? `判定：${quality.reason}` : null,
       expandedNote,
       '下一步：先试更短的关键词（如：电线杆、车牌、路桩、日本、沙漠），多个关键词用空格分隔；题目更像查文章时可试 mode="title"，不确定该搜什么用 tuxun_kb_catalog 看目录。',
       externalHint,
-      '若用于每日挑战或多人竞技，注意《图寻文档》规则禁止用搜索引擎检索街景信息答题；这里的外搜建议用于练习、学习或非竞技查证。',
+      '若用于每日挑战或多人竞技，注意本地地理定位资料规则禁止用搜索引擎检索街景信息答题；这里的外搜建议用于练习、学习或非竞技查证。',
     ].filter(Boolean).join('\n')
   }
-  const lines = [`图寻知识库检索“${query}”（${modeLabel}）：共 ${total} 篇候选，显示前 ${Math.min(hits.length, limit)} 篇；检索强度：${quality.label}。`]
+  const lines = [`本地定位知识库检索“${query}”（${modeLabel}）：共 ${total} 篇候选，显示前 ${Math.min(hits.length, limit)} 篇；检索强度：${quality.label}。`]
   if (quality.reason) lines.push(`判定：${compact ? sanitizeExternalText(quality.reason, { max: 220 }) : quality.reason}`)
   if (expandedNote && !compact) lines.push(expandedNote)
   hits.forEach((hit, i) => {
@@ -127,7 +127,7 @@ function formatSearch(result, limit, { detail = 'compact' } = {}) {
 
 function formatRead(result, ref) {
   if (result.status === 'not-found') {
-    return `图寻知识库中没有找到文章“${ref}”。请用 tuxun_kb_search 先检索，或 tuxun_kb_catalog 查看目录。`
+    return `本地定位知识库中没有找到文章“${ref}”。请用 tuxun_kb_search 先检索，或 tuxun_kb_catalog 查看目录。`
   }
   if (result.status === 'ambiguous') {
     const lines = [`“${ref}”匹配到多篇文章，请用更准确的标题或 slug：`]
@@ -148,7 +148,7 @@ function formatRead(result, ref) {
     return [...head, '', `这篇文档已收入目录，但当前不可读：${doc.unavailableReason || '语雀未返回正文'}。`, '可用其他资料继续查证；不要编造这篇的正文。'].join('\n')
   }
   const lines = [...head]
-  const safeContent = wrapUntrusted(`语雀《图寻文档》·${doc.title}`, result.content, { max: 20000 })
+  const safeContent = wrapUntrusted(`语雀本地地理定位资料·${doc.title}`, result.content, { max: 20000 })
   if (result.offset === 0 && result.total <= result.end) {
     lines.push('', safeContent)
   } else {
@@ -161,8 +161,8 @@ function formatRead(result, ref) {
 
 function formatCatalog(result) {
   if (result.scope === 'top') {
-    if (!result.rows.length) return '图寻知识库目录为空。'
-    const lines = ['《图寻文档》顶级目录（用 tuxun_kb_catalog(query="关键词") 按标题或路径找更细的条目）：']
+    if (!result.rows.length) return '本地定位知识库目录为空。'
+    const lines = ['本地地理定位资料顶级目录（用 tuxun_kb_catalog(query="关键词") 按标题或路径找更细的条目）：']
     for (const e of result.rows) {
       if (e.kind === 'section') lines.push(`- ▸ ${e.title}（${e.childCount} 个子项）`)
       else if (e.kind === 'doc') lines.push(`- 《${e.title}》 [${e.slug}]${e.available === false ? '（正文不可读）' : ''}`)
@@ -171,7 +171,7 @@ function formatCatalog(result) {
     return lines.join('\n')
   }
   if (!result.rows.length) return `目录中没有匹配“${result.query}”的标题或路径。`
-  const lines = [`图寻知识库目录：匹配“${result.query}”共 ${result.total} 条${result.total > result.rows.length ? `，显示前 ${result.rows.length} 条` : ''}。`]
+  const lines = [`本地定位知识库目录：匹配“${result.query}”共 ${result.total} 条${result.total > result.rows.length ? `，显示前 ${result.rows.length} 条` : ''}。`]
   for (const e of result.rows) {
     const trail = [...e.path, e.title]
     if (e.kind === 'section') lines.push(`- ▸ ${trail.join(' / ')}（${e.childCount} 个子项）`)
@@ -183,7 +183,7 @@ function formatCatalog(result) {
 
 const searchTool = makeTool({
   name: 'tuxun_kb_search',
-  description: '检索《图寻文档》本地中文知识库（完整目录 262 篇，253 篇正文可读；含各国/地区线索、车牌、路桩、电线杆、道路标线、建筑、植被、街景覆盖与游戏机制）。默认 smart 模式做加权检索并扩展描述性别名（“棱状电线杆”扩展为凹槽/条纹/棱柱/螺纹等）；mode 还支持 all（每个词都要命中）、phrase（整句精确）、regex（正则）、title（只查标题/目录）。输出会给出「检索强度」强/中/弱/无和下一步建议：强就 read 原文；弱或无时最多再换一次短词/查目录，仍不行就用现有 web_search 或 web_fetch 搜 Bing、百度（本工具不联网、不自动搜），不要编造知识库没有的内容。做图寻判断前先查具体特征；多个关键词用空格分隔。',
+  description: '检索本地地理定位资料本地中文知识库（完整目录 262 篇，253 篇正文可读；含各国/地区线索、车牌、路桩、电线杆、道路标线、建筑、植被、街景覆盖与游戏机制）。默认 smart 模式做加权检索并扩展描述性别名（“棱状电线杆”扩展为凹槽/条纹/棱柱/螺纹等）；mode 还支持 all（每个词都要命中）、phrase（整句精确）、regex（正则）、title（只查标题/目录）。输出会给出「检索强度」强/中/弱/无和下一步建议：强就 read 原文；弱或无时最多再换一次短词/查目录，仍不行就用现有 web_search 或 web_fetch 搜 Bing、百度（本工具不联网、不自动搜），不要编造知识库没有的内容。做图像定位判断前先查具体特征；多个关键词用空格分隔。',
   properties: {
     query: { type: 'string', description: '关键词，如“马来西亚 车牌”“日本 电线杆”“Gen 4”；这里做本地检索，不要写 site: 等搜索引擎语法' },
     mode: { type: 'string', description: '检索模式：smart 默认加权+模糊别名；all 全部词命中；phrase 整句精确；regex 正则表达式（如“Gen ?[1-4]”）；title 只查标题/目录', enum: ['smart', 'all', 'phrase', 'regex', 'title'] },
@@ -201,7 +201,7 @@ const searchTool = makeTool({
 
 const readTool = makeTool({
   name: 'tuxun_kb_read',
-  description: '读取一篇《图寻文档》文章。ref 可以是 slug（如 japan）、文章标题（如“日本”）或语雀原文链接。长文默认最多返回 8000 字；用 offset 继续读下一段（参数 offset 是已经读过的字符数）。先搜索再读，避免只凭标题猜内容。',
+  description: '读取一篇本地地理定位资料文章。ref 可以是 slug（如 japan）、文章标题（如“日本”）或语雀原文链接。长文默认最多返回 8000 字；用 offset 继续读下一段（参数 offset 是已经读过的字符数）。先搜索再读，避免只凭标题猜内容。',
   properties: {
     ref: { type: 'string', description: '文档 slug、标题或语雀链接' },
     offset: { type: 'number', description: '从正文第几个字符开始，默认 0' },
@@ -216,7 +216,7 @@ const readTool = makeTool({
 
 const catalogTool = makeTool({
   name: 'tuxun_kb_catalog',
-  description: '浏览《图寻文档》目录树。不带 query 返回顶级目录；带 query 按标题或目录路径匹配（如“中国”“欧洲”“建议”），返回章节与文章所在路径。用于不确定该查什么关键词时。',
+  description: '浏览本地地理定位资料目录树。不带 query 返回顶级目录；带 query 按标题或目录路径匹配（如“中国”“欧洲”“建议”），返回章节与文章所在路径。用于不确定该查什么关键词时。',
   properties: {
     query: { type: 'string', description: '目录/标题关键词，留空看顶级目录' },
     limit: { type: 'number', description: '最多列出多少条，默认 60，上限 200' },
@@ -356,7 +356,7 @@ async function runQuota(args) {
 
 const ledgerTool = makeTool({
   name: 'tuxun_ledger',
-  description: '图寻模式的证据账本（每张图按天存一个案件）。用 action 记录：open 开案并自动占一个每日图片名额；add_hypothesis 登记候选地点（level 写清尺度：宏观/国家、中观/州省、微观/城市地点；coverage 评估该候选国家的随机街景覆盖先验 rich/normal/sparse/rare/unknown，稀疏国家要先怀疑）。add_evidence 把图像观察或资料写成证据：kind 必选 fact=直接看到/逐字读到的观察（须写 observation 与 legibility）｜document=读到原文（须写 source 文章/URL）｜inference=推断｜snippet=仅看摘要｜impression=印象/猜测｜absence=查无结果；只有 fact/document 算硬证据，摘要/印象/推断不能单独把 supported 候选排第一。fact 必须写 legibility=clear 可逐字读｜partial 部分模糊｜guess 猜读凭轮廓：只有 clear 可锁案；partial 只能当线索不能单独锁案或标 exclusive；guess 不能挂票须改 impression。硬证据若写 supports/rejects，还必须写：diagnosticity=exclusive 排他唯一/“只此地有”｜diagnostic 特征诊断｜frequency 频率/常见｜presence 存在/相容（常见与相容只能用于排序，不能 rejects 一票否决）；precision=country 国家级｜region 州省级｜locality 城市/地点级｜context 背景（背景不能挂票）。fact 若作为锁定证据还应 rechecked=true，表示已对关键细像素做过反证复核（横担/支撑杆/文字/车型等）；未复核会有提醒。add_measurement（name/reference/measured/conclusion）登记已知尺寸、像素/角度量测与推论，不能只写观感；add_counter_check（hypothesis/prediction/test/result）写明“若在别处哪一处会不同”及实际查证，只有 survived 算经受住反证，refuted 仍标 supported 会阻止封案；未完成 survived 检验或没有任何计量锚点会提醒，不能靠低置信声明悄悄跳过。update_evidence / update_hypothesis 修正（可改 kind/coverage/诊断性/精度/可读性/复核）；add_next_check 登记待验证检查；status 看候选-证据-硬度审计警告；export 导出 JSON；close 封案：有硬度审计警告会被拒并保持计时；结构性问题（分类矛盾/并列首选/硬反对仍 supported/空挂备选等）不能靠 acknowledgeWeak 跳过；若确实只能低置信猜，summary 写明首选、备选、置信度低和缺口并传 acknowledgeWeak=true。先建多候选→取证→定量与反证→按证据允许的层级结论。当前是本地文件账本，不等于语义裁判或服务端防篡改审计。',
+  description: '图像定位模式的证据账本（每张图按天存一个案件）。用 action 记录：open 开案并自动占一个每日图片名额；add_hypothesis 登记候选地点（level 写清尺度：宏观/国家、中观/州省、微观/城市地点；coverage 评估该候选国家的随机街景覆盖先验 rich/normal/sparse/rare/unknown，稀疏国家要先怀疑）。add_evidence 把图像观察或资料写成证据：kind 必选 fact=直接看到/逐字读到的观察（须写 observation 与 legibility）｜document=读到原文（须写 source 文章/URL）｜inference=推断｜snippet=仅看摘要｜impression=印象/猜测｜absence=查无结果；只有 fact/document 算硬证据，摘要/印象/推断不能单独把 supported 候选排第一。fact 必须写 legibility=clear 可逐字读｜partial 部分模糊｜guess 猜读凭轮廓：只有 clear 可锁案；partial 只能当线索不能单独锁案或标 exclusive；guess 不能挂票须改 impression。硬证据若写 supports/rejects，还必须写：diagnosticity=exclusive 排他唯一/“只此地有”｜diagnostic 特征诊断｜frequency 频率/常见｜presence 存在/相容（常见与相容只能用于排序，不能 rejects 一票否决）；precision=country 国家级｜region 州省级｜locality 城市/地点级｜context 背景（背景不能挂票）。fact 若作为锁定证据还应 rechecked=true，表示已对关键细像素做过反证复核（横担/支撑杆/文字/车型等）；未复核会有提醒。add_measurement（name/reference/measured/conclusion）登记已知尺寸、像素/角度量测与推论，不能只写观感；add_counter_check（hypothesis/prediction/test/result）写明“若在别处哪一处会不同”及实际查证，只有 survived 算经受住反证，refuted 仍标 supported 会阻止封案；未完成 survived 检验或没有任何计量锚点会提醒，不能靠低置信声明悄悄跳过。update_evidence / update_hypothesis 修正（可改 kind/coverage/诊断性/精度/可读性/复核）；add_next_check 登记待验证检查；status 看候选-证据-硬度审计警告；export 导出 JSON；close 封案：有硬度审计警告会被拒并保持计时；结构性问题（分类矛盾/并列首选/硬反对仍 supported/空挂备选等）不能靠 acknowledgeWeak 跳过；若确实只能低置信猜，summary 写明首选、备选、置信度低和缺口并传 acknowledgeWeak=true。先建多候选→取证→定量与反证→按证据允许的层级结论。当前是本地文件账本，不等于语义裁判或服务端防篡改审计。',
   properties: {
     action: { type: 'string', description: 'status / export / open / add_hypothesis / add_evidence / update_evidence / update_hypothesis / add_next_check / add_measurement / add_counter_check / add_verification / close', enum: ['status', 'export', 'open', 'add_hypothesis', 'add_evidence', 'update_evidence', 'update_hypothesis', 'add_next_check', 'add_measurement', 'add_counter_check', 'add_verification', 'close'] },
     title: { type: 'string', description: 'open：本张图的短标题' },
@@ -414,7 +414,7 @@ const ledgerTool = makeTool({
 
 const quotaTool = makeTool({
   name: 'tuxun_quota',
-  description: '图寻模式的用量登记与软预算闸门。{action:"status"} 查看今日图片任务、各服务用量、时间预算与工具调用次数；{action:"start_image",title} 新开一张图片任务（受每天图片上限约束，自动结束上一张计时）；{action:"acquire",service,units,purpose} 为手工外部请求预占额度（内置 web_search/web_fetch、六个地理取数工具与 tuxun_reverse_image 已在执行前自动登记，不要手动重复 acquire）；{action:"approve",service,units,note} 仅对普通服务、且用户明确同意超额后登记原话；{action:"finish_image"} 提前结束当前图计时。规则：以图搜图与内置联网搜索/抓取不设定死额度，只自动登记用量供观察，不需要也无法 approve 追加；强烈建议不要依赖引擎检索，仅在定向排他查证失败后短程定向使用，连续两次无新增有效信息即停，改用知识库、卫星、路网、地形、3D/几何测量、读图和脚本枚举，或未收口。卫星、路网、地形等地理实测工具及本地 3D/几何工具不受设置中的服务次数和通用工具次数门槛约束（只记录用量）；显式停用服务与上游真实限流仍生效。时间预算只提醒尽快收敛，到点不禁用任何工具。其他服务的每日/单图软预算被拒（approval_required/daily_limit_exhausted/service_disabled）时停下说明，不得擅自 approve 或绕过。这是本地协作式闸门，不是 API 服务端配额。',
+  description: '图像定位模式的用量登记与软预算闸门。{action:"status"} 查看今日图片任务、各服务用量、时间预算与工具调用次数；{action:"start_image",title} 新开一张图片任务（受每天图片上限约束，自动结束上一张计时）；{action:"acquire",service,units,purpose} 为手工外部请求预占额度（内置 web_search/web_fetch、六个地理取数工具与 tuxun_reverse_image 已在执行前自动登记，不要手动重复 acquire）；{action:"approve",service,units,note} 仅对普通服务、且用户明确同意超额后登记原话；{action:"finish_image"} 提前结束当前图计时。规则：以图搜图与内置联网搜索/抓取不设定死额度，只自动登记用量供观察，不需要也无法 approve 追加；强烈建议不要依赖引擎检索，仅在定向排他查证失败后短程定向使用，连续两次无新增有效信息即停，改用知识库、卫星、路网、地形、3D/几何测量、读图和脚本枚举，或未收口。卫星、路网、地形等地理实测工具及本地 3D/几何工具不受设置中的服务次数和通用工具次数门槛约束（只记录用量）；显式停用服务与上游真实限流仍生效。时间预算只提醒尽快收敛，到点不禁用任何工具。其他服务的每日/单图软预算被拒（approval_required/daily_limit_exhausted/service_disabled）时停下说明，不得擅自 approve 或绕过。这是本地协作式闸门，不是 API 服务端配额。',
   properties: {
     action: { type: 'string', description: 'status / start_image / acquire / approve / finish_image', enum: ['status', 'start_image', 'acquire', 'approve', 'finish_image'] },
     service: { type: 'string', description: '服务名：satellite / streetview / road / terrain / reverse_image / web_search / other；web_search 含 web_search+web_fetch；reverse_image 与 web_search 只登记用量、不设定死额度' },
@@ -444,7 +444,7 @@ export const tools = [
 
 export function apply(ctx, config = {}) {
   // bundle 中的常驻 UI 桥接实例只提供参数面板的 Host 路由；
-  // 5 个工具和 /tuxun 仍只属于「图寻模式」预设内的实例，不污染其他模式。
+  // 5 个工具和 /tuxun 仍只属于「图像定位模式」预设内的实例，不污染其他模式。
   if (config?.uiOnly === true) {
     if (typeof ctx.inject === 'function') ctx.inject(['webServer'], webCtx => { registerConfigRoute(webCtx); registerMapRoute(webCtx) })
     else if (ctx.webServer) { registerConfigRoute(ctx); registerMapRoute(ctx) }
@@ -461,10 +461,10 @@ export function apply(ctx, config = {}) {
 }
 
 /**
- * 只属于「图寻模式」实例的运行期控制：
+ * 只属于「图像定位模式」实例的运行期控制：
  * 1) tools/pre-execute：仅用户自选的通用工具次数上限会拦截普通工具；时间预算只提醒收敛，不禁用工具；卫星/路网/地形/3D实测与本地脚本不计入用户设置次数。
  *    内置 web_search/web_fetch 在这里自动登记 web_search 用量，不设定死额度。
- * 2) systemPrompt 动态段：把「图寻设置」里保存的自定义补充提示词放在系统提示末尾。
+ * 2) systemPrompt 动态段：把「定位设置」里保存的自定义补充提示词放在系统提示末尾。
  */
 export function registerRuntimeControls(ctx) {
   if (typeof ctx?.on === 'function') {
@@ -475,7 +475,7 @@ export function registerRuntimeControls(ctx) {
       } catch (err) {
         return {
           kind: 'deny',
-          reason: `图寻预算闸门读取失败，无法确认是否超限，本次 ${exec?.name ?? '工具'} 未执行：${err?.message ?? err}。不要继续调用工具；请用户检查或重启 DSH。`,
+          reason: `定位预算闸门读取失败，无法确认是否超限，本次 ${exec?.name ?? '工具'} 未执行：${err?.message ?? err}。不要继续调用工具；请用户检查或重启 DSH。`,
         }
       }
       if (!verdict.allowed) return { kind: 'deny', reason: formatToolBudgetDenial(verdict) }
@@ -493,11 +493,11 @@ export function registerRuntimeControls(ctx) {
       text: () => {
         const custom = readSupplementPrompt()
         return custom
-          ? `【用户自定义补充提示词｜来自「图寻设置」】\n以下是在当前图寻模式硬规则之外的用户补充要求；在不绕过预算闸门、封案证据规则和事实诚实的前提下遵守：\n${custom}`
+          ? `【用户自定义补充提示词｜来自「定位设置」】\n以下是在当前图像定位模式硬规则之外的用户补充要求；在不绕过预算闸门、封案证据规则和事实诚实的前提下遵守：\n${custom}`
           : ''
       },
-      replacement: '【图寻设置】用户的补充提示词已更新。',
-      retirement: '【图寻设置】用户已清除补充提示词。',
+      replacement: '【定位设置】用户的补充提示词已更新。',
+      retirement: '【定位设置】用户已清除补充提示词。',
     }), 'tuxun-knowledge.custom-prompt')
   }
   if (typeof ctx?.inject === 'function') ctx.inject(['systemPrompt'], registerSupplement)

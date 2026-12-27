@@ -1,5 +1,5 @@
 /**
- * 图寻证据账本：把“看到了什么、支持/反对哪些候选、哪里还不知道”落在本地，
+ * 定位证据账本：把“看到了什么、支持/反对哪些候选、哪里还不知道”落在本地，
  * 而不是只留在对话上下文里。只记录结构化证据，不自动算概率、不替模型选答案。
  */
 import { nowIso, readState, withState } from './storage.js'
@@ -747,8 +747,8 @@ export async function addVerification({ hypothesis: target, kind, prediction, ob
 }
 
 export function formatLedger(c) {
-  if (!c) return '图寻证据账本：还没有打开推断案。先调用 tuxun_ledger action="open" title="图片/线索简述"。'
-  const lines = [`图寻证据账本｜${c.title}（${c.id}，${c.status}）`]
+  if (!c) return '定位证据账本：还没有打开推断案。先调用 tuxun_ledger action="open" title="图片/线索简述"。'
+  const lines = [`定位证据账本｜${c.title}（${c.id}，${c.status}）`]
   const hypById = new Map(c.hypotheses.map(h => [h.id, h]))
   if (!c.hypotheses.length) lines.push('候选：暂无。先用 add_hypothesis 建立分层候选。')
   else {

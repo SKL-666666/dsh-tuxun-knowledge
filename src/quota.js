@@ -1,5 +1,5 @@
 /**
- * 图寻配额闸门：按服务记录本地每日预算 + 单张图 10% 上限。
+ * 定位配额闸门：按服务记录本地每日预算 + 单张图 10% 上限。
  *
  * 默认策略在 data/quota-policy.json：
  * - 每天最多 10 张图片任务；
@@ -22,7 +22,7 @@ export function policyFilePath() {
   return String(process.env.DSH_TUXUN_POLICY_FILE || '').trim() || POLICY_FILE
 }
 const FILE = 'quota.json'
-/** 「图寻设置」中的精确级别：只调整目标尺度与收口力度，绝不覆盖证据上限。 */
+/** 「定位设置」中的精确级别：只调整目标尺度与收口力度，绝不覆盖证据上限。 */
 export const PRECISION_LEVELS = {
   coarse: {
     label: '粗略',
@@ -314,12 +314,12 @@ function minutesText(seconds) {
   return (Math.max(0, seconds) / 60).toFixed(1)
 }
 
-/** 给模型看的单段预算提醒；所有图寻工具输出（ledger export 除外）都会附带当前值。 */
+/** 给模型看的单段预算提醒；所有图像定位工具输出（ledger export 除外）都会附带当前值。 */
 export function formatTimeNotice(tb) {
   if (!tb?.active) return ''
   const baseHead = `时间预算（软提醒，到点不禁用工具）：本图已用 ${minutesText(tb.perImageUsedSeconds)}/${tb.perImageMinutes} 分钟（余 ${minutesText(tb.perImageRemainingSeconds)}）；今日累计 ${minutesText(tb.dailyUsedSeconds)}/${tb.dailyMinutes} 分钟；提醒阈值 ${tb.warnPercent}%。工具调用：本图已用 ${tb.toolCallsUsed} 次（${tb.toolUnlimited ? '不设次数上限，持续推理直到证据收口' : `上限 ${tb.toolCallLimit} 次，余 ${tb.toolCallsRemaining} 次`}）。`
   const level = PRECISION_LEVELS[tb.precisionLevel] ?? PRECISION_LEVELS.precise
-  const goal = `推理目标（用户在「图寻设置」中设定）：拍摄时间推算=${tb.estimateCaptureTime === false ? '关闭，不主动做时间反演，只记录画面或文字中直接可见的时间线索' : '开启，按光影/天气/季节/广告/车型等线索做时间反演并与地点联合约束，不编造精确日期'}；精确级别=${level.label}（目标 ${level.target}，${level.rule}）`
+  const goal = `推理目标（用户在「定位设置」中设定）：拍摄时间推算=${tb.estimateCaptureTime === false ? '关闭，不主动做时间反演，只记录画面或文字中直接可见的时间线索' : '开启，按光影/天气/季节/广告/车型等线索做时间反演并与地点联合约束，不编造精确日期'}；精确级别=${level.label}（目标 ${level.target}，${level.rule}）`
   const head = baseHead + goal
   let action = ''
   if (tb.perImageLevel === 'reached') {
@@ -330,7 +330,7 @@ export function formatTimeNotice(tb) {
     action = '【时间预算接近上限】优先核对最关键的判别性缺口，避免无边界的新查询；到点后只提醒尽快收敛，不禁用工具。'
   }
   if (tb.toolCallLevel === 'reached') {
-      action = '【用户自行设置了普通工具调用上限并已到达】这只是可选预算，不是“证据已够”的信号。先用账本整理已有证据、反证与未解缺口，给出候选排序与置信度；卫星、路网、地形、3D/几何测量、读图裁切与本地脚本不受该上限约束，可继续用于解决关键缺口。确需使用其他工具时，请用户到左侧栏「图寻设置」把上限改为 0（不限）或提高次数。'
+      action = '【用户自行设置了普通工具调用上限并已到达】这只是可选预算，不是“证据已够”的信号。先用账本整理已有证据、反证与未解缺口，给出候选排序与置信度；卫星、路网、地形、3D/几何测量、读图裁切与本地脚本不受该上限约束，可继续用于解决关键缺口。确需使用其他工具时，请用户到左侧栏「定位设置」把上限改为 0（不限）或提高次数。'
   } else if (tb.toolCallLevel === 'warning') {
     action = action || '【本图工具调用次数接近上限】只保留最关键的查询，优先整理证据并准备收束。'
   }
@@ -434,14 +434,14 @@ export async function checkToolCallBudget({ toolName } = {}) {
 export function formatToolBudgetDenial(result) {
   if (result?.autoMetered && result?.quota) {
     const q = result.quota
-    if (q.reason === 'service_disabled') return `图寻引擎检索已停用：web_search 服务未启用，本次 ${result.toolName} 未执行。改用知识库与地理实测，或由用户在左侧栏「图寻设置」启用。`
-    if (q.reason === 'daily_image_limit') return `图寻配额拒绝：今日图片任务已达上限 ${q.imagesUsed}/${q.dailyImageLimit}，本次 ${result.toolName} 未执行。不要再发起联网检索，整理现有证据并等次日重置。`
-    return `图寻引擎检索闸门拒绝（${q.reason ?? 'unknown'}），本次 ${result.toolName} 未执行。`
+    if (q.reason === 'service_disabled') return `引擎检索已停用：web_search 服务未启用，本次 ${result.toolName} 未执行。改用知识库与地理实测，或由用户在左侧栏「定位设置」启用。`
+    if (q.reason === 'daily_image_limit') return `定位配额拒绝：今日图片任务已达上限 ${q.imagesUsed}/${q.dailyImageLimit}，本次 ${result.toolName} 未执行。不要再发起联网检索，整理现有证据并等次日重置。`
+    return `引擎检索闸门拒绝（${q.reason ?? 'unknown'}），本次 ${result.toolName} 未执行。`
   }
   if (result?.reason === 'tool_call_limit_exhausted') {
-    return `图寻预算闸门：用户设置了本图部分工具调用上限 ${result.limit} 次，现已用 ${result.used} 次，本次 ${result.toolName} 未执行。预算限制不等于推理完成：先用 tuxun_ledger 整理证据与缺口并给出最佳候选、证据等级、误差或候选范围（可未收口）；卫星、路网、地形、3D/几何测量与本地脚本不在该上限内，可继续用于解决关键缺口；其他工具需要继续时请用户到左侧栏「图寻设置」把上限改为 0（不限）或提高次数。`
+    return `定位预算闸门：用户设置了本图部分工具调用上限 ${result.limit} 次，现已用 ${result.used} 次，本次 ${result.toolName} 未执行。预算限制不等于推理完成：先用 tuxun_ledger 整理证据与缺口并给出最佳候选、证据等级、误差或候选范围（可未收口）；卫星、路网、地形、3D/几何测量与本地脚本不在该上限内，可继续用于解决关键缺口；其他工具需要继续时请用户到左侧栏「定位设置」把上限改为 0（不限）或提高次数。`
   }
-  return `图寻预算闸门拒绝：${result?.reason ?? 'unknown'}`
+  return `定位预算闸门拒绝：${result?.reason ?? 'unknown'}`
 }
 
 export async function getQuotaStatus() {
@@ -633,7 +633,7 @@ export async function approveQuota({ service: serviceName, units = 1, note, imag
 
 export function formatQuotaStatus(status) {
   const lines = [
-    `图寻配额闸门｜${status.day}（${status.timezone}）`,
+    `定位配额闸门｜${status.day}（${status.timezone}）`,
     `今日图片任务：${status.imagesUsed}/${status.dailyImageLimit}${status.activeImage ? `；当前 ${status.activeImage.id}《${status.activeImage.title}》` : '；暂无当前图片'}`,
     formatTimeNotice(status.timeBudget) || `时间预算：单图 ${status.timeBudget?.perImageMinutes ?? '—'} 分钟；今日 ${minutesText(status.timeBudget?.dailyUsedSeconds ?? 0)}/${status.timeBudget?.dailyMinutes ?? '—'} 分钟（暂无当前图片计时）。`,
     `${status.toolCallLimit > 0 ? `本图部分工具调用上限 ${status.toolCallLimit} 次（卫星、路网、地形、3D/几何测量与本地脚本不计次）` : '本图工具调用不设硬次数上限（0=持续推理；卫星、路网、地形、3D/几何实测与账本始终豁免）'}；自定义补充提示词${status.customPrompt ? `已设置 ${status.customPrompt.length} 字` : '未设置'}。`,
@@ -679,7 +679,7 @@ export function formatAcquireResult(result) {
     return `今日总额度不足：${result.service} 今日已用 ${result.usedToday}/${result.dailyLimit}，再要 ${result.requested} 次会超额；剩余 ${result.remainingToday}。未扣额度、未发请求。不能再 acquire，等次日重置或改配置。`
   }
   if (result.reason === 'service_disabled') {
-    return `配额闸门未放行：外部服务 ${result.service} 已停用；未扣额度、未发请求。停止调用该服务，可改用其他已启用的线索；确需启用请用户到左侧栏「图寻设置」勾选“启用此服务”。`
+    return `配额闸门未放行：外部服务 ${result.service} 已停用；未扣额度、未发请求。停止调用该服务，可改用其他已启用的线索；确需启用请用户到左侧栏「定位设置」勾选“启用此服务”。`
   }
   if (result.reason === 'daily_image_limit') {
     return `配额拒绝：今日图片任务已达 ${result.imagesUsed}/${result.dailyImageLimit}，无法为新图片扣额度；未发请求。`

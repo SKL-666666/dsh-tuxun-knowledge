@@ -53,7 +53,7 @@ try {
   assert.equal(parsed.ok, true)
   assert.equal(parsed.current.title, '地图自检案件')
   const other = await request('GET', null, {}, `?sessionId=${encodeURIComponent(otherSessionId)}`)
-  assert.equal(other.status, 200, '图寻地点图在任何会话都可打开')
+  assert.equal(other.status, 200, '地点地图在任何会话都可打开')
   assert.equal(other.parsed.current, null, '不同会话账本必须隔离，不得串读')
   assert.equal((await request('GET', null, {}, '')).status, 400, '缺少 sessionId 必须拒绝')
   assert.equal((await request('DELETE')).status, 405, '只允许 GET / POST')

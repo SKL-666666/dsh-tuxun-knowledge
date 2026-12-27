@@ -1,5 +1,5 @@
 /**
- * 图寻数据源 Key：只保存在本机，不进 Git、不回传明文。
+ * 图像定位数据源 Key：只保存在本机，不进 Git、不回传明文。
  * 默认 <插件>/data/provider-keys.json；可用 DSH_TUXUN_KEY_FILE 指定隔离文件。
  * 也支持从环境变量读取（环境变量优先）：DSH_TUXUN_KARTAVIEW_TOKEN / _BAIDU_AK / _TOMTOM_KEY / _OPEN_TOPO_KEY。
  */

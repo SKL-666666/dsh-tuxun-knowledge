@@ -60,7 +60,7 @@ try {
   assert.match(patch, /禁止习惯性上传整图或模糊截图，禁止批量裁剪轮询/)
   assert.match(patch, /精度由证据决定[\s\S]*?100 米内范围[\s\S]*?10 米级/)
   assert.doesNotMatch(patch, /禁止弃权，保底给出至少 10 km/)
-  // 图寻模式不能阉割默认编程工具，且要提醒模型在预算内大胆用额度与大范围脚本枚举。
+  // 图像定位模式不能阉割默认编程工具，且要提醒模型在预算内大胆用额度与大范围脚本枚举。
   assert.match(patch, /name: '@deepseek-ai\/dsh-tool-pwsh'/)
   assert.match(patch, /name: '@deepseek-ai\/dsh-tool-bash'/)
   assert.match(patch, /name: '@deepseek-ai\/dsh-tool-fs-search'/)
@@ -70,14 +70,14 @@ try {
   assert.match(patch, /大规模本地脚本枚举/)
   assert.match(patch, /E5\. \*\*引擎检索不设定死额度，只登记用量\*\*/)
   const clientSource = await readFile(path.join(root, 'client.js'), 'utf8')
-  assert.match(clientSource, /label: '图寻设置'/, '左侧栏应保留图寻设置入口')
-  assert.match(clientSource, /id: MAP_TAB_ID/, '右侧栏应保留图寻地点图标签页')
+  assert.match(clientSource, /label: '定位设置'/, '左侧栏应保留定位设置入口')
+  assert.match(clientSource, /id: MAP_TAB_ID/, '右侧栏应保留地点地图标签页')
   assert.match(
     clientSource,
     /guide:\s*\[\s*\{[\s\S]*?id:\s*'dsh-tuxun-knowledge\.map'[\s\S]*?\}\]/,
     'sidebarRightTabs.register 的 guide 必须是带 id 的条目数组，否则客户端同步报 entries.map is not a function',
   )
-  assert.doesNotMatch(clientSource, /MAP_PANEL_ID|label: '图寻地图'/, '左侧栏不应再注册独立图寻地图入口')
+  assert.doesNotMatch(clientSource, /MAP_PANEL_ID|label: '图像定位地图'/, '左侧栏不应再注册独立图像定位地图入口')
   assert.doesNotMatch(clientSource, /name: 'sidebar\.panellist',[^\n]*MAP_KIND/, '地图不得注册到左侧栏')
   assert.equal(plugin.name, 'dsh-tuxun-knowledge')
   assert.deepEqual(plugin.inject, ['tools'])
@@ -218,7 +218,7 @@ try {
 
   assert.match(await ledger.execute({ action: 'status' }), /还没有打开/)
   const opened = await ledger.execute({ action: 'open', title: '自检：路边电线杆' })
-  assert.match(opened, /图寻证据账本｜自检：路边电线杆/)
+  assert.match(opened, /定位证据账本｜自检：路边电线杆/)
   assert.match(opened, /今日图片任务已登记/)
   await ledger.execute({ action: 'add_hypothesis', label: '马来半岛', level: '中观', coverage: 'normal' })
   await ledger.execute({ action: 'add_hypothesis', label: '日本', level: '宏观', coverage: 'normal' })

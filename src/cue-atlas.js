@@ -1,5 +1,5 @@
 /**
- * 《图寻文档》线索图谱（cue-atlas-v1）。
+ * 本地地理定位资料线索图谱（cue-atlas-v1）。
  *
  * 把 knowledge.json 的长文离线压缩为可本地检索的「原句 + 线索概念 + 极性 + 来源」
  * 卡片。运行时只读 data/cue-atlas.json，不再把全量长文交给模型上下文。
@@ -575,10 +575,10 @@ function cleanTitleForRegion(title) {
   if (pipeParts.length > 1) t = pipeParts[0]
   const dashParts = t.split(/\s+[-–—]\s+/).map(s => s.trim()).filter(Boolean)
   if (dashParts.length > 1 && !/^(?:chap(?:ter)?\.?|part|section|第).*\d+$/i.test(dashParts[0])) t = dashParts[0]
-  // “可学习阿根廷：学习指南”取冒号前的地区名；“图寻：中国匹配入门”前缀太短则保留全标题。
+  // “可学习阿根廷：学习指南”取冒号前的地区名；“图像定位：中国匹配入门”前缀太短则保留全标题。
   const colonParts = t.split(/\s*[：:]\s*/).map(s => s.trim()).filter(Boolean)
-  if (colonParts.length > 1 && [...colonParts[0]].length >= 3 && !/^(?:图寻|教程|指南|概览|总览|介绍|简介)$/.test(colonParts[0])) t = colonParts[0]
-  t = t.replace(/^(?:图寻|可学习的|一个可学习的|一个对走向的|一个完整的)\s*/u, '').trim()
+  if (colonParts.length > 1 && [...colonParts[0]].length >= 3 && !/^(?:图像定位|教程|指南|概览|总览|介绍|简介)$/.test(colonParts[0])) t = colonParts[0]
+  t = t.replace(/^(?:图像定位|可学习的|一个可学习的|一个对走向的|一个完整的)\s*/u, '').trim()
   t = t.replace(/^[\s\p{P}\p{S}]+/u, '').replace(/[\s\p{P}\p{S}]+$/u, '').trim()
   if ([...t].length > 60) t = [...t].slice(0, 60).join('').trim()
   return t

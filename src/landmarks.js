@@ -1,5 +1,5 @@
 /**
- * 图寻模式 · Wikimedia 地理邻近检索（Wikipedia 条目 / Wikimedia Commons 媒体）。
+ * 图像定位模式 · Wikimedia 地理邻近检索（Wikipedia 条目 / Wikimedia Commons 媒体）。
  * 免 Key、公开 API；每次真正联网前自动登记 1 次 other 用量（不限次数）。返回的是周边资料线索与链接，不是定位结论。
  */
 import { acquireQuota, formatAcquireResult, QuotaError } from './quota.js'

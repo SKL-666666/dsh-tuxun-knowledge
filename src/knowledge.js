@@ -1,6 +1,6 @@
 /**
- * 图寻知识库：全量目录（含公开不可读条目）+ 全文检索 + 模糊线索扩展 + 原文读取。
- * 数据由 scripts/sync-yuque.mjs 从公开语雀《图寻文档》同步而来。
+ * 本地定位知识库：全量目录（含公开不可读条目）+ 全文检索 + 模糊线索扩展 + 原文读取。
+ * 数据由 scripts/sync-yuque.mjs 从公开语雀本地地理定位资料同步而来。
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -80,7 +80,7 @@ export async function openKnowledge() {
           readFile(path.join(DATA_DIR, 'catalog.json'), 'utf8').then(JSON.parse),
         ])
       } catch (err) {
-        throw new Error(`图寻知识库尚未同步或损坏：${err?.message ?? err}。请在插件目录运行 node scripts/sync-yuque.mjs`)
+        throw new Error(`本地定位知识库尚未同步或损坏：${err?.message ?? err}。请在插件目录运行 node scripts/sync-yuque.mjs`)
       }
       const [availabilityInfo, aliases] = await Promise.all([
         loadJsonOptional(path.join(DATA_DIR, 'doc-availability.json'), {}),

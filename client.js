@@ -1,7 +1,7 @@
 /**
- * 图寻设置 · DSH Web 客户端半边
+ * 定位设置 · DSH Web 客户端半边
  *
- * 在全局左侧栏注册「图寻设置」入口，并在主区域注册同名调参页面。
+ * 在全局左侧栏注册「定位设置」入口，并在主区域注册同名调参页面。
  * 读写走 Host 路由 /plugins/dsh-tuxun-knowledge/config（同源、带 DSH 鉴权）。
  * 本文件是手写的浏览器模块，不经过构建；加载器格式参考 dsh-harmony-watch。
  */
@@ -65,14 +65,14 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       }
     }
 
-    // 右侧栏「图寻地点图」只跟随当前打开的会话：会话 ID 与预设都从 DSH 客户端服务实时读取。
+    // 右侧栏「地点地图」只跟随当前打开的会话：会话 ID 与预设都从 DSH 客户端服务实时读取。
     function activeSessionId(ctx) {
       try {
         return String(ctx?.get?.('uiSession')?.adapter?.current?.getSnapshot?.()?.key ?? '').trim()
       } catch { return '' }
     }
     function matchesTuxunPreset(value) {
-      return typeof value === 'string' && (value === TUXUN_PRESET || value.includes('图寻'))
+      return typeof value === 'string' && (value === TUXUN_PRESET || value.includes('图像定位'))
     }
     function isTuxunPreset(ctx, sessionId) {
       const sid = String(sessionId ?? '').trim()
@@ -84,7 +84,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         const snap = sessions?.getSnapshot?.()
         if (matchesTuxunPreset(snap?.projectionsBySession?.[sid]?.values?.agentPreset)) return true
         if (matchesTuxunPreset(snap?.items?.find(item => item.id === sid)?.projectionValues?.agentPreset)) return true
-      } catch { /* 服务尚未就绪时按非图寻处理，避免串会话 */ }
+      } catch { /* 服务尚未就绪时按非图像定位处理，避免串会话 */ }
       return false
     }
     function isTuxunSession(ctx) {
@@ -103,7 +103,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
         })
       } catch (err) {
-        throw new Error('连接不到 DSH 的图寻设置接口：' + String(err?.message ?? err))
+        throw new Error('连接不到 DSH 的定位设置接口：' + String(err?.message ?? err))
       }
       const text = await response.text()
       let json
@@ -112,7 +112,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       } catch {
         throw new Error(
           response.status === 401 || response.status === 403
-            ? '没有权限访问图寻设置（' + response.status + '），请确认已登录 DSH。'
+            ? '没有权限访问定位设置（' + response.status + '），请确认已登录 DSH。'
             : '接口返回的不是 JSON（HTTP ' + response.status + '）',
         )
       }
@@ -277,7 +277,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         null,
         h(
           'section',
-          { className: 'txp-hero', 'aria-label': '今日图寻配额概览' },
+          { className: 'txp-hero', 'aria-label': '今日定位配额概览' },
           h('div', { className: 'txp-stat' },
             h('div', { className: 'txp-stat-label' }, '今日图片任务'),
             h('div', { className: 'txp-stat-value' }, used + ' / ' + limit),
@@ -436,7 +436,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       }
 
       if (showAdvanced) {
-        return h(ConfigPage, { onBack: () => setShowAdvanced(false), backLabel: '← 返回图寻设置' })
+        return h(ConfigPage, { onBack: () => setShowAdvanced(false), backLabel: '← 返回定位设置' })
       }
 
       const activeMode = activeModeOf(draft)
@@ -453,7 +453,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             h(
               'div',
               null,
-              h('h1', { className: 'txp-title' }, '图寻设置'),
+              h('h1', { className: 'txp-title' }, '定位设置'),
               h('p', { className: 'txp-sub' }, '每题时长、工具调用上限、常用模式与补充提示词；保存后立即生效。'),
             ),
             h(
@@ -656,7 +656,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             h(
               'div',
               null,
-              h('h1', { className: 'txp-title' }, '图寻设置 · 高级设置'),
+              h('h1', { className: 'txp-title' }, '定位设置 · 高级设置'),
               h('p', { className: 'txp-sub' }, '调整每日图片任务、每日时间预算、闸门、各服务额度与可选的服务 Key；保存后立即写入本机配置，下一次工具调用生效。'),
             ),
             h(
@@ -854,7 +854,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       )
     }
 
-    // ── 图寻地点图：无第三方地图库的轻量 Web Mercator 瓦片地图 ─────────────
+    // ── 地点地图：无第三方地图库的轻量 Web Mercator 瓦片地图 ─────────────
     // 数据一律以 WGS-84 入账；底图按图层坐标系（WGS84 / GCJ-02）投影显示。
     // 借鉴 uom-airspace-viewer 的 BASEMAPS 注册表与坐标系换算：底图瓦片按各自
     // 坐标系网格取图，标记/视野/测距在显示坐标系与 WGS-84 之间精确互转，
@@ -1800,12 +1800,12 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         try { ctx.get('layout')?.selectPanel(null) } catch {}
       }
       slots.inject('sidebar.panellist', () => {
-        return slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 12, label: '图寻设置' }, PanelIcon)
+        return slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 12, label: '定位设置' }, PanelIcon)
       })
       slots.inject('main', () => {
         return slots.register({ name: 'main', key: PANEL_ID }, () => h(SimpleConfigPage, { onBack: back }))
       })
-      // 正文查看器必须常驻注册：已停靠/已持久化的「图寻地点图」标签在会话预设
+      // 正文查看器必须常驻注册：已停靠/已持久化的「地点地图」标签在会话预设
       // 投影暂不可读或被组合预设覆盖时，仍要有正文可渲染；且必须先于
       // sidebarRightTabs.register 注册，避免类型注册异常吞掉正文席位，
       // 导致已停靠标签报「这类内容还没有可用的查看方式」。数据本身仍按
@@ -1813,20 +1813,20 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       slots.inject('sidebar.right.pane.tab', () => {
         return slots.register({ name: 'sidebar.right.pane.tab', key: MAP_TAB_ID }, () => h(MapSidebar, { ctx }))
       })
-      // 右侧栏第一个 Tab：在右栏默认引导页中提供「图寻地点图」入口，可停靠并自动刷新。
+      // 右侧栏第一个 Tab：在右栏默认引导页中提供「地点地图」入口，可停靠并自动刷新。
       // 必须在 ctx.effect 内注册，遵循 ui-sidebar-right 的两阶段注册契约。
       const tabs = ctx.get ? ctx.get('sidebarRightTabs') : undefined
       if (tabs?.register) {
         const registerTab = () => tabs.register({
           id: MAP_TAB_ID,
           kind: MAP_KIND,
-          title: () => '图寻地点图',
+          title: () => '地点地图',
           // sidebarRightTabs.register 接受的是 guide 条目数组（每项必须有 id），
           // 单个对象会在 new Set(entries.map(...)) 处抛 TypeError。
           guide: [{
             id: 'dsh-tuxun-knowledge.map',
             order: 20,
-            title: () => '图寻地点图',
+            title: () => '地点地图',
             description: () => '把证据账本里的候选地点按坐标打在地图上，随定位更新',
           }],
         })

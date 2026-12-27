@@ -1,5 +1,5 @@
 /**
- * 「图寻地点图」数据接口。GET 只读；POST 仅允许人工在地图上拖动已登记候选点，
+ * 「地点地图」数据接口。GET 只读；POST 仅允许人工在地图上拖动已登记候选点，
  * 不能新建候选、改结论或接触 API Key。写入沿用 Host WebServer 自身鉴权。
  */
 import { LedgerError, getLedger, moveHypothesis } from './ledger.js'

@@ -29,8 +29,8 @@
     </g>
 
     <rect x="40" y="226" width="544" height="64" rx="6" fill="#fffdf7" stroke="#2c4a5e" stroke-width="2"/>
-    <text x="312" y="266" font-size="20" font-weight="700" text-anchor="middle">左侧「图寻设置」：时间推算 · 精确级别 · 用量配额</text>
+    <text x="312" y="266" font-size="20" font-weight="700" text-anchor="middle">左侧「定位设置」：时间推算 · 精确级别 · 用量配额</text>
     <rect x="616" y="226" width="544" height="64" rx="6" fill="#fffdf7" stroke="#5c6b47" stroke-width="2"/>
-    <text x="888" y="266" font-size="20" font-weight="700" text-anchor="middle">右侧「图寻地点图」：11 底图 · 纠偏 · 写回 · 测距</text>
+    <text x="888" y="266" font-size="20" font-weight="700" text-anchor="middle">右侧「地点地图」：11 底图 · 纠偏 · 写回 · 测距</text>
   </g>
 </svg>
