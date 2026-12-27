@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="dsh-tuxun-knowledge 功能总览流程图">
+  <rect width="1200" height="320" fill="#f6f3ea"/>
+  <g font-family="'Microsoft YaHei','PingFang SC',sans-serif" fill="#23211d">
+    <text x="40" y="46" font-size="26" font-weight="700">dsh-tuxun-knowledge · 功能总览</text>
+    <line x1="40" y1="62" x2="1160" y2="62" stroke="#b8af9a" stroke-width="2"/>
+
+    <g stroke="#23211d" stroke-width="2" fill="#fffdf7">
+      <rect x="40" y="96" width="240" height="96" rx="6"/>
+      <rect x="330" y="96" width="240" height="96" rx="6"/>
+      <rect x="620" y="96" width="240" height="96" rx="6"/>
+      <rect x="910" y="96" width="250" height="96" rx="6"/>
+    </g>
+    <g font-size="22" font-weight="700" text-anchor="middle">
+      <text x="160" y="136">街景截图</text>
+      <text x="450" y="136">19 件取证工具</text>
+      <text x="740" y="136">证据账本</text>
+      <text x="1035" y="136">可反证结论</text>
+    </g>
+    <g font-size="17" fill="#5c584d" text-anchor="middle">
+      <text x="160" y="172">发图并提问</text>
+      <text x="450" y="172">裁图 · 测量 · 路网 · 地形</text>
+      <text x="740" y="172">分层 · 计量 · 反证复核</text>
+      <text x="1035" y="172">三坐标系 · 置信度 · 缺口</text>
+    </g>
+    <g stroke="#a44a32" stroke-width="3" fill="none">
+      <path d="M286 144 H322 M314 136 L322 144 L314 152"/>
+      <path d="M576 144 H612 M604 136 L612 144 L604 152"/>
+      <path d="M866 144 H902 M894 136 L902 144 L894 152"/>
+    </g>
+
+    <rect x="40" y="226" width="544" height="64" rx="6" fill="#fffdf7" stroke="#2c4a5e" stroke-width="2"/>
+    <text x="312" y="266" font-size="20" font-weight="700" text-anchor="middle">左侧「图寻设置」：时间推算 · 精确级别 · 用量配额</text>
+    <rect x="616" y="226" width="544" height="64" rx="6" fill="#fffdf7" stroke="#5c6b47" stroke-width="2"/>
+    <text x="888" y="266" font-size="20" font-weight="700" text-anchor="middle">右侧「图寻地点图」：11 底图 · 纠偏 · 写回 · 测距</text>
+  </g>
+</svg>

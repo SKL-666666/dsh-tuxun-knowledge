@@ -60,7 +60,7 @@
 9. **服务 Key 自动通道（0.8.0 更新）**：左侧「图寻设置」里可填写百度全景 AK、KartaView Access Token、TomTom API Key、OpenTopography API Key，每个输入框下方都有官方获取链接。不填任何 Key 时照旧自动走免 Key 通道。填了 Key 就直接优先用 Key 主源（百度全景限中国大陆坐标优先，KartaView Token 全球优先，TomTom 卫星优先，OpenTopography COP30 30 米地形优先，地形主源半径限 ≤10 km）；Key 通道本地配额闸门未放行或请求失败时，自动回退对应免 Key 通道并在结果中说明。Key 只存本机 `data/provider-keys.json`（已忽略 Git，权限 0600，GET 不回传明文），也支持环境变量 `DSH_TUXUN_BAIDU_AK`、`DSH_TUXUN_KARTAVIEW_TOKEN`、`DSH_TUXUN_TOMTOM_KEY`、`DSH_TUXUN_OPEN_TOPO_KEY`（环境变量优先）。**路网 Key 主源仍未接入**；`tuxun_roads` 目前只有 Overpass 免 Key 通道。**Esri World Imagery 已接入**（`tuxun_satellite` 免 Key 备选）；**OpenTopography 已接入 Key 主源**；**Copernicus GLO-30 Public（AWS S3 COG）尚未接入**，当前只通过 OpenTopography 的 COP30 或 Open-Meteo 间接使用 Copernicus DEM 数据。
 10. **0.19.1 客户端同步修复**：`sidebarRightTabs.register` 的 `guide` 必须是带 `id` 的条目数组；0.18–0.19.0 把单个对象传进去，触发了 `entries.map is not a function`，导致整个浏览器端模块回滚，左侧「图寻设置」和右侧「图寻地点图」入口一起消失。现已改为 `guide: [{ id: 'dsh-tuxun-knowledge.map', ... }]`，并加入离线回归断言；Host 数据与启用状态不受影响。
 
-> 目录：`streetview-geolocation-dsh-plugin`（街景地理定位 DSH 插件版）  
+> 目录：`dsh-tuxun-knowledge`（街景地理定位 DSH 插件版）  
 > 姊妹项目：`../streetview-geolocation-model`（街景地理定位 Model 版）
 
 ## Geo-sleuth 式推理与地标反查（0.17.0）
@@ -250,10 +250,10 @@ node scripts/sync-yuque.mjs --refresh-toc   # 重新抓语雀目录
 本机当前已装好。换机器或重装时：
 
 ```bash
-dsh plugin --profile desktop add "link:C:/Users/yifen/Desktop/project/应用项目/geo-projects/streetview-geolocation-dsh-plugin"
+dsh plugin --profile desktop add "link:C:/Users/yifen/Desktop/project/应用项目/geo-projects/dsh-tuxun-knowledge"
 ```
 
-或在 DSH 插件管理里安装本地目录 `streetview-geolocation-dsh-plugin`。安装方式是本地 link；改完 `src/`、`data/` 或 `cordis.patch.yml` 后重启 DSH 桌面端即可，不需要重新打包。提示词内嵌在 `cordis.patch.yml`，不要另找 `prompts/tuxun.md`。
+或在 DSH 插件管理里安装本地目录 `dsh-tuxun-knowledge`。安装方式是本地 link；改完 `src/`、`data/` 或 `cordis.patch.yml` 后重启 DSH 桌面端即可，不需要重新打包。提示词内嵌在 `cordis.patch.yml`，不要另找 `prompts/tuxun.md`。
 
 ### 自检
 
