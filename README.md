@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#安装"><img src="https://img.shields.io/badge/version-0.30.1-a44a32?style=flat-square" alt="version"></a>
+  <a href="#安装"><img src="https://img.shields.io/badge/version-0.30.2-a44a32?style=flat-square" alt="version"></a>
   <a href="#工具箱"><img src="https://img.shields.io/badge/tools-19-2c4a5e?style=flat-square" alt="tools"></a>
   <a href="#地点分析与示范路径"><img src="https://img.shields.io/badge/heuristics-64%20%2B%2032-5c6b47?style=flat-square" alt="knowledge"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6b665b?style=flat-square" alt="license"></a>
@@ -29,7 +29,7 @@
 
 ## 目录
 
-[特色优势](#特色优势) · [功能一览](#功能一览) · [功能演示](#功能演示) · [具体使用方法](#具体使用方法) · [图寻设置](#图寻设置) · [地图工作台](#地图工作台) · [证据账本](#证据账本) · [工具箱](#工具箱) · [地点分析与示范路径](#地点分析与示范路径) · [知识库与命令](#知识库与命令) · [用量与配额](#用量与配额) · [安装](#安装) · [许可](#许可)
+[特色优势](#特色优势) · [功能一览](#功能一览) · [功能演示](#功能演示) · [具体使用方法](#具体使用方法) · [典型使用场景](#典型使用场景) · [工具调用示例](#工具调用示例) · [数据源与本地资产](#数据源与本地资产) · [图寻设置](#图寻设置) · [地图工作台](#地图工作台) · [证据账本](#证据账本) · [工具箱](#工具箱) · [地点分析与示范路径](#地点分析与示范路径) · [知识库与命令](#知识库与命令) · [用量与配额](#用量与配额) · [常见问题](#常见问题) · [安装](#安装) · [许可](#许可)
 
 ## 功能一览
 
@@ -58,6 +58,38 @@
 3. **设定目标**：在左侧栏「图寻设置」选择精确级别（国家/区域/城市/机位）、是否推算拍摄时间；日常使用保持默认即可。
 4. **看结论与地图**：读最终答案的置信度与剩余未知；打开右侧「图寻地点图」核对候选点，拖动写回账本或测距。
 5. **查资料**：输入 `/tuxun <线索词>` 速查知识库，`/tuxun status` 看当前用量与账本。
+
+## 典型使用场景
+
+| 场景 | 可以这样说 |
+| --- | --- |
+| **街景截图定位** | 发图后说「定位这张图，给出首选、备选、置信度、三坐标系和核心独立证据链」 |
+| **只用空间线索** | 在左侧栏关闭「推算拍摄时间」，再说「只看建筑、植被、地形与路网，不猜日期」；星空与太阳仍照常用于纬度带和朝向 |
+| **候选对比与排他** | 「候选是 A 镇或 B 镇，分别写一条可证伪预测，再查路网/卫星/地形淘汰」 |
+| **细节辨读** | 「把右上角招牌裁出来提亮辨字，读不清就明说，不要猜」 |
+| **知识库速查** | `/tuxun 卫星锅 仰角`、`/tuxun read <slug>`、`/tuxun catalog 电杆` |
+
+## 工具调用示例
+
+| 你想解决的问题 | 直接调用的工具 | 会得到什么 |
+| --- | --- | --- |
+| 截图里的小字和远处细节看不清 | `tuxun_image_view` | 四角重叠裁片＋中心放大；可指定区域重裁、提亮辨字 |
+| 量影长、物高、视角、方位 | `tuxun_visual_aid`、`tuxun_measure` | 网格/拉正/消失点与本地几何换算，写明假设与误差 |
+| 山脊轮廓像哪里 | `tuxun_terrain`＋`tuxun_measure` | 高程网格、坡度与山脊仰角剖面，按 DEM 扇区比对 |
+| 路口走向与城镇布局 | `tuxun_roads`＋`tuxun_satellite` | 路段轴线走向、最近点距离与分级卫星裁片 |
+| 教堂、桥、地标叫什么 | `tuxun_landmarks`＋`tuxun_geocode` | 周边 Wikipedia/Commons 记录与专名坐标，须独立核对 |
+| 候选是否站得住 | `tuxun_ledger`＋`tuxun_enum` | 候选清单、证据硬度审计与可证伪排他计划 |
+
+## 数据源与本地资产
+
+| 来源 | 用途 | 密钥 |
+| --- | --- | --- |
+| `data/knowledge.json`、`data/cue-atlas.json` | 262 篇《图寻文档》全文与句子级线索图谱 | 本地随包，无需联网 |
+| Nominatim / OSM Overpass | 地名正反查、路网方向与曲率 | 免 Key |
+| Open-Meteo | 地形高程、坡度 | 免 Key |
+| Esri World Imagery / KartaView / Wikimedia | 卫星影像、众包街景、地标与共享图片 | 免 Key，遵守各自条款 |
+| 11 个地图底图与高德注记叠加 | 右侧栏「图寻地点图」 | 免 Key |
+| 百度识图 `tuxun_reverse_image` | 可选反图搜，返回视觉相似线索 | 需本机浏览器取令牌，受页面结构与风控影响 |
 
 ## 图寻设置
 
@@ -147,21 +179,25 @@
 | 普通工具调用上限 | 0（不限） | 面板可填 `1–500`；知识库、账本/配额、图像、地理实测与本地脚本豁免 |
 | 引擎检索与地理实测 | 不设死额度 | 只自动登记用量；显式停用与上游限流/人机验证/超时仍然生效 |
 
+## 常见问题
+
+- **装好了但对话没有图寻能力？** 检查是否切到了「图寻模式」；标准模式不会加载图寻预设、64 条启发与证据护栏。
+- **推理总是浅尝辄止？** 模型能力影响很大。实测 `dsv4.1flash` 时常需要「雷霆大思考」才能推理出来，不太推荐；换用 kimi、GLM 或美国的御三家（OpenAI / Anthropic / Google）效果更稳。
+- **没有 Key 能用吗？** 能。知识库、线索图谱、地理实测、卫星/街景与 11 个底图均免 Key；只有可选的百度识图依赖本机浏览器令牌。
+- **地图放对了但导航偏几百米？** 看结论里的 WGS-84、GCJ-02、BD-09 三套坐标，按导航软件所用坐标系取用；地图支持精确纠偏与候选点写回。
+- **时间到了工具会被禁用吗？** 不会。墙钟到点只提醒尽快收敛，不禁用工具、不拒绝取图；证据不足时可以如实给出首选、备选与缺口。
+
 地图与面板服务只应在可信网络内访问，不要把 DSH 端口暴露给不可信网络，也不要把本地配额记录当作供应商账单。卫星/街景/瓦片保存到系统临时目录（默认 `os.tmpdir()/dsh-tuxun-artifacts`，可用 `DSH_TUXUN_ARTIFACT_DIR` 覆盖），长期保留与再分发请核对各数据源条款。
 
 ## 安装
 
-把下面这段直接复制给你的 agent，让它代为安装：
+把下面这段直接复制给你的 agent：
 
 ```text
-请帮我在 DeepSeek Harness 安装街景地理定位插件 dsh-tuxun-knowledge：
-1. 用本地 link 安装：dsh plugin --profile desktop add "link:C:/Users/yifen/Desktop/project/应用项目/geo-projects/dsh-tuxun-knowledge"
-   （若我给的是 Release 解压目录，把路径换成那个目录；也可以在 DSH 插件管理里选择本地目录 dsh-tuxun-knowledge。）
-2. 完成后重启 DSH 桌面端，确认左侧栏出现「图寻设置」、右侧栏出现「图寻地点图」。
-3. 把会话模式切到「图寻模式」，不要用标准模式。
+请帮我安装 https://github.com/SKL-666666/dsh-tuxun-knowledge 插件到本机的 DSH 上，并切换到图寻模式。
 ```
 
-无需打包构建；提示词内嵌于 `cordis.patch.yml`。也可从 [Releases](https://github.com/SKL-666666/dsh-tuxun-knowledge/releases) 下载 `dsh-tuxun-knowledge-0.30.1.zip` 解压后按同样方式 link。
+手动安装：从 [Releases](https://github.com/SKL-666666/dsh-tuxun-knowledge/releases) 下载 `dsh-tuxun-knowledge-0.30.2.zip` 解压，然后在 DSH 插件管理里选择解压目录并重启；或在终端执行 `dsh plugin --profile desktop add "link:<解压目录>"`。提示词内嵌于 `cordis.patch.yml`，无需打包构建。
 
 ```text
 cordis.patch.yml           「图寻模式」预设与提示词（启发、示范路径、证据护栏）

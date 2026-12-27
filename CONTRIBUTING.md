@@ -15,7 +15,7 @@
 
 ```bash
 # 安装为本地 link 后改源码，重启 DSH 桌面端生效
-dsh plugin --profile desktop add "link:C:/Users/yifen/Desktop/project/应用项目/geo-projects/dsh-tuxun-knowledge"
+dsh plugin --profile desktop add "link:<dsh-tuxun-knowledge 本地目录>"
 
 # 提交前跑全部离线自检（使用临时状态，不污染 data/）
 foreach ($f in (Get-ChildItem scripts/*selftest.mjs)) { node $f.FullName; if ($LASTEXITCODE -ne 0) { throw $f.Name } }

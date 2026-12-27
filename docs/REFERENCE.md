@@ -250,7 +250,7 @@ node scripts/sync-yuque.mjs --refresh-toc   # 重新抓语雀目录
 本机当前已装好。换机器或重装时：
 
 ```bash
-dsh plugin --profile desktop add "link:C:/Users/yifen/Desktop/project/应用项目/geo-projects/dsh-tuxun-knowledge"
+dsh plugin --profile desktop add "link:<dsh-tuxun-knowledge 本地目录>"
 ```
 
 或在 DSH 插件管理里安装本地目录 `dsh-tuxun-knowledge`。安装方式是本地 link；改完 `src/`、`data/` 或 `cordis.patch.yml` 后重启 DSH 桌面端即可，不需要重新打包。提示词内嵌在 `cordis.patch.yml`，不要另找 `prompts/tuxun.md`。
