@@ -1805,10 +1805,19 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       slots.inject('main', () => {
         return slots.register({ name: 'main', key: PANEL_ID }, () => h(SimpleConfigPage, { onBack: back }))
       })
+      // 正文查看器必须常驻注册：已停靠/已持久化的「图寻地点图」标签在会话预设
+      // 投影暂不可读或被组合预设覆盖时，仍要有正文可渲染；且必须先于
+      // sidebarRightTabs.register 注册，避免类型注册异常吞掉正文席位，
+      // 导致已停靠标签报「这类内容还没有可用的查看方式」。数据本身仍按
+      // activeSessionId(ctx) 逐会话隔离，不跨会话泄漏。
+      slots.inject('sidebar.right.pane.tab', () => {
+        return slots.register({ name: 'sidebar.right.pane.tab', key: MAP_TAB_ID }, () => h(MapSidebar, { ctx }))
+      })
       // 右侧栏第一个 Tab：在右栏默认引导页中提供「图寻地点图」入口，可停靠并自动刷新。
+      // 必须在 ctx.effect 内注册，遵循 ui-sidebar-right 的两阶段注册契约。
       const tabs = ctx.get ? ctx.get('sidebarRightTabs') : undefined
       if (tabs?.register) {
-        const disposeTab = tabs.register({
+        const registerTab = () => tabs.register({
           id: MAP_TAB_ID,
           kind: MAP_KIND,
           title: () => '图寻地点图',
@@ -1821,14 +1830,9 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             description: () => '把证据账本里的候选地点按坐标打在地图上，随定位更新',
           }],
         })
-        return () => { try { disposeTab?.() } catch {} }
+        if (typeof ctx.effect === 'function') ctx.effect(registerTab, 'tuxun-map.tab')
+        else registerTab()
       }
-      // 正文查看器必须常驻注册：已停靠/已持久化的「图寻地点图」标签在会话预设
-      // 投影暂不可读或被组合预设覆盖时，仍要有正文可渲染；数据本身仍按
-      // activeSessionId(ctx) 逐会话隔离，不跨会话泄漏。
-      slots.inject('sidebar.right.pane.tab', () => {
-        return slots.register({ name: 'sidebar.right.pane.tab', key: MAP_TAB_ID }, () => h(MapSidebar, { ctx }))
-      })
     }
 
     exports.apply = apply

@@ -46,6 +46,9 @@ assert.ok(src.includes('const BASEMAPS = [') && src.includes("id: 'amap_satl'") 
 assert.ok(src.includes('function wgs84ToGcj02(') && src.includes('function gcj02ToWgs84(') && src.includes('function wgs84ToBd09('), '必须具备 WGS-84/GCJ-02/BD-09 精确互转')
 assert.ok(src.includes('h(\'select\', {') && src.includes('选择底图图层'), '必须提供底图下拉选择器')
 assert.ok(src.includes('WGS-84: ') && src.includes('GCJ-02: ') && src.includes('BD-09: ') && src.includes('selectedCoords.wgs') && src.includes('selectedCoords.gcj') && src.includes('selectedCoords.bd'), '候选卡与复制坐标必须同时给出三种坐标系')
+assert.ok(src.includes("slots.inject('sidebar.right.pane.tab'"), '右侧栏正文席位必须常驻注册')
+assert.ok(src.indexOf("slots.inject('sidebar.right.pane.tab'") < src.indexOf('tabs.register('), '正文席位必须先于 tab 类型注册，避免类型注册失败时地图白屏')
+assert.ok(src.includes("ctx.effect(registerTab, 'tuxun-map.tab')"), 'tab 类型必须在 ctx.effect 内注册')
 // 数值验证：同一锚点在连续缩放的起点、中间帧、终点都必须落在同一屏幕像素。
 const project = (lon, lat, z) => {
   const n = 256 * (2 ** z), x = (lon + 180) / 360 * n

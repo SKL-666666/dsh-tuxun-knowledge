@@ -5,7 +5,7 @@
 <h1 align="center">dsh-tuxun-knowledge</h1>
 
 <p align="center">
-  <a href="#安装与开发"><img src="https://img.shields.io/badge/DSH-plugin-0.29.6-a44a32?style=flat-square" alt="version"></a>
+  <a href="#安装与开发"><img src="https://img.shields.io/badge/DSH-plugin-0.29.7-a44a32?style=flat-square" alt="version"></a>
   <a href="#工具箱"><img src="https://img.shields.io/badge/tools-19-2c4a5e?style=flat-square" alt="tools"></a>
   <a href="#推理闭环"><img src="https://img.shields.io/badge/workflows-32%20%2B%2064-5c6b47?style=flat-square" alt="workflows"></a>
   <a href="#自检与测试"><img src="https://img.shields.io/badge/selftests-13%20passing-23211d?style=flat-square" alt="tests"></a>
