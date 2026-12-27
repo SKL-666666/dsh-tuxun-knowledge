@@ -46,8 +46,8 @@ function makeTool({ name, description, properties = {}, required = [], execute }
       schema: { type: 'string' },
       render: (_args, value) => [{ type: 'text', text: value }],
     },
-    async execute(args) {
-      return execute(args ?? {})
+    async execute(args, runCtx) {
+      return execute(args ?? {}, runCtx)
     },
   }
 }
@@ -61,7 +61,7 @@ async function withTimeNotice(text) {
 // 外部地理数据内部自行登记用量；卫星、路网、地形属于不限次数的地理实测，
 // 配额层只记录用量，不受设置里的服务次数/通用工具次数门槛限制。
 const geoTools = createGeoTools({ decorate: withTimeNotice })
-// 百度识图反向图片搜索：每图硬上限 2 次，工具内自动预占 reverse_image 配额；仅在联网前调用本机
+// 百度识图反向图片搜索：不设定死额度，工具内自动登记 reverse_image 用量；仅在联网前调用本机
 // 无头 Chrome/Edge 取百度 ACS 令牌，不通过浏览器上传图片。
 const reverseImageTool = createReverseImageTool({ decorate: withTimeNotice })
 const plannerTool = createPlannerTool({ decorate: withTimeNotice, getLedgerImpl: getLedger, addNextCheckImpl: addNextCheck })
@@ -84,7 +84,7 @@ function formatSearch(result, limit, { detail = 'compact' } = {}) {
         `外搜词：“${fallback.query}”${fallback.siteQuery ? `；语雀站内：${fallback.siteQuery}` : ''}`,
         `Bing：${fallback.bingUrl}`,
         `百度：${fallback.baiduUrl}`,
-        '内置 web_search / web_fetch 已由工具层自动计量同一 web_search 硬上限（每图合计 6 次），不要再手动 acquire；外搜只作短程定向查证和线索，禁止批量刷搜索或抓取内容，引用要核对原文/日期，知识库未收录的内容不要编。',
+        '内置 web_search / web_fetch 已由工具层自动登记用量、不设定死额度，不要再手动 acquire；建议不要依赖引擎检索，外搜只作短程定向查证和线索，禁止批量刷搜索或抓取内容，引用要核对原文/日期，知识库未收录的内容不要编。',
       ].join('\n')
     : null
   if (!hits.length) {
@@ -227,19 +227,20 @@ const catalogTool = makeTool({
   },
 })
 
-async function runLedger(args) {
+async function runLedger(args, runCtx = null) {
   const action = String(args.action ?? 'status').trim().toLowerCase()
+  const sessionId = runCtx?.agent?.id ?? null
   switch (action) {
     case 'status': {
-      const { active } = await getLedger()
+      const { active } = await getLedger({ sessionId })
       return formatLedger(active)
     }
     case 'export': {
-      const { active } = await getLedger()
+      const { active } = await getLedger({ sessionId })
       return active ? JSON.stringify(active, null, 2) : '当前没有进行中的案件。'
     }
     case 'open': {
-      const opened = await openCase({ title: args.title ?? '' })
+      const opened = await openCase({ title: args.title ?? '', sessionId })
       const quota = await startImage({ title: opened.title })
       return `${formatLedger(opened)}\n\n${formatStartResult(quota)}`
     }
@@ -247,6 +248,7 @@ async function runLedger(args) {
       const result = await addHypothesis({
         label: args.label, level: args.level, note: args.note, coverage: args.coverage,
         lat: args.lat, lon: args.lon, confidence: args.confidence,
+        sessionId,
       })
       return `${formatLedger(result.case)}\n${result.existed ? '该候选已存在，未重复创建。' : `已新增候选 ${result.hypothesis.id}。`}`
     }
@@ -256,6 +258,7 @@ async function runLedger(args) {
         context: args.context, reliability: args.reliability, supports: args.supports,
         rejects: args.rejects, source: args.source,
         diagnosticity: args.diagnosticity, precision: args.precision, legibility: args.legibility, rechecked: args.rechecked,
+        sessionId,
       })
       const auto = result.createdHypotheses?.length
         ? `\n自动登记了未分层候选：${result.createdHypotheses.join('、')}。请按地理尺度评估它们，必要时用 add_hypothesis / update_hypothesis 标注 level。`
@@ -263,29 +266,32 @@ async function runLedger(args) {
       return `${formatLedger(result.case)}\n已登记证据 ${result.evidence.id}。${auto}`
     }
     case 'update_evidence': {
-      const result = await updateEvidence({ ...args, id: args.id ?? args.evidenceId })
+      const result = await updateEvidence({ ...args, id: args.id ?? args.evidenceId, sessionId })
       return `${formatLedger(result.case)}\n已更新证据 ${result.evidence.id}。`
     }
     case 'update_hypothesis': {
       const result = await updateHypothesis({
         label: args.label ?? args.hypothesis, status: args.status, level: args.level, note: args.note,
         coverage: args.coverage, lat: args.lat, lon: args.lon, confidence: args.confidence,
+        sessionId,
       })
       return `${formatLedger(result.case)}\n已更新候选 ${result.hypothesis.id}。`
     }
     case 'add_next_check': {
-      const result = await addNextCheck({ text: args.text })
+      const result = await addNextCheck({ text: args.text, sessionId })
       return `${formatLedger(result.case)}\n已登记待验证 ${result.check.id}。`
     }
     case 'add_measurement': {
       const result = await addMeasurement({
         name: args.name, reference: args.reference, measured: args.measured, conclusion: args.conclusion,
+        sessionId,
       })
       return `${formatLedger(result.case)}\n已登记计量锚点 ${result.measurement.id}。`
     }
     case 'add_counter_check': {
       const result = await addCounterCheck({
         hypothesis: args.hypothesis ?? args.label, prediction: args.prediction, test: args.test, result: args.result, note: args.note,
+        sessionId,
       })
       return `${formatLedger(result.case)}\n已登记反证检验 ${result.counterCheck.id}（目标 ${result.hypothesis.id}·${result.hypothesis.label}）。`
     }
@@ -293,11 +299,12 @@ async function runLedger(args) {
       const result = await addVerification({
         hypothesis: args.hypothesis ?? args.label, kind: args.dataKind, prediction: args.prediction,
         observed: args.observed, result: args.result, note: args.note,
+        sessionId,
       })
       return `${formatLedger(result.case)}\n已登记最终地物核验 ${result.verification.id}（${result.verification.kind}，目标 ${result.hypothesis.id}·${result.hypothesis.label}）。核验是比对地物关系，不是拿查询成功当定位成功。`
     }
     case 'close': {
-      const outcome = await closeCase({ summary: args.summary, acknowledgeWeak: args.acknowledgeWeak === true })
+      const outcome = await closeCase({ summary: args.summary, acknowledgeWeak: args.acknowledgeWeak === true, sessionId })
       if (!outcome.closed) {
         const next = outcome.blocking.length
           ? '其中结构性问题（分类/支持关系/并列首选等）必须先按上面逐条修正，不能靠 acknowledgeWeak 跳过；修完后再判断是否封案。'
@@ -392,9 +399,9 @@ const ledgerTool = makeTool({
     acknowledgeWeak: { type: 'boolean', description: 'close：只有审计警告无法消除、确需低置信封案时才传 true；summary 必须写明首选、备选、置信度低及缺口' },
   },
   required: ['action'],
-  async execute(args) {
+  async execute(args, runCtx) {
     try {
-      const output = await runLedger(args)
+      const output = await runLedger(args, runCtx)
       // 结构化导出保持纯 JSON；其它结果附带当前图片时间预算提醒。
       if (String(args.action ?? 'status').trim().toLowerCase() === 'export') return output
       return await withTimeNotice(output)
@@ -407,10 +414,10 @@ const ledgerTool = makeTool({
 
 const quotaTool = makeTool({
   name: 'tuxun_quota',
-  description: '图寻模式的配额与检索限流闸门。{action:"status"} 查看今日图片任务、各服务用量、时间预算与工具调用次数；{action:"start_image",title} 新开一张图片任务（受每天图片上限约束，自动结束上一张计时）；{action:"acquire",service,units,purpose} 为手工外部请求预占额度（内置 web_search/web_fetch、六个地理取数工具与 tuxun_reverse_image 已在执行前自动计量，不要手动重复 acquire）；{action:"approve",service,units,note} 仅对普通服务、且用户明确同意超额后登记原话；{action:"finish_image"} 提前结束当前图计时。硬规则：以图搜图每图最多 2 次，普通联网搜索/抓取 web_search 每图合计最多 6 次，均为硬上限，不可 approve 追加；用完后停止引擎检索，改用知识库、卫星、路网、地形、3D/几何测量、读图和脚本枚举，或未收口。卫星、路网、地形等地理实测工具及本地 3D/几何工具不受设置中的服务次数和通用工具次数门槛约束（只记录用量）；显式停用服务与上游真实限流仍生效。时间预算只提醒尽快收敛，到点不禁用任何工具。其他服务的每日/单图软预算被拒（approval_required/daily_limit_exhausted/service_disabled）时停下说明，不得擅自 approve 或绕过。这是本地协作式闸门，不是 API 服务端配额。',
+  description: '图寻模式的用量登记与软预算闸门。{action:"status"} 查看今日图片任务、各服务用量、时间预算与工具调用次数；{action:"start_image",title} 新开一张图片任务（受每天图片上限约束，自动结束上一张计时）；{action:"acquire",service,units,purpose} 为手工外部请求预占额度（内置 web_search/web_fetch、六个地理取数工具与 tuxun_reverse_image 已在执行前自动登记，不要手动重复 acquire）；{action:"approve",service,units,note} 仅对普通服务、且用户明确同意超额后登记原话；{action:"finish_image"} 提前结束当前图计时。规则：以图搜图与内置联网搜索/抓取不设定死额度，只自动登记用量供观察，不需要也无法 approve 追加；强烈建议不要依赖引擎检索，仅在定向排他查证失败后短程定向使用，连续两次无新增有效信息即停，改用知识库、卫星、路网、地形、3D/几何测量、读图和脚本枚举，或未收口。卫星、路网、地形等地理实测工具及本地 3D/几何工具不受设置中的服务次数和通用工具次数门槛约束（只记录用量）；显式停用服务与上游真实限流仍生效。时间预算只提醒尽快收敛，到点不禁用任何工具。其他服务的每日/单图软预算被拒（approval_required/daily_limit_exhausted/service_disabled）时停下说明，不得擅自 approve 或绕过。这是本地协作式闸门，不是 API 服务端配额。',
   properties: {
     action: { type: 'string', description: 'status / start_image / acquire / approve / finish_image', enum: ['status', 'start_image', 'acquire', 'approve', 'finish_image'] },
-    service: { type: 'string', description: '服务名：satellite / streetview / road / terrain / reverse_image / web_search / other；web_search 含 web_search+web_fetch，每图硬上限 6；reverse_image 每图硬上限 2' },
+    service: { type: 'string', description: '服务名：satellite / streetview / road / terrain / reverse_image / web_search / other；web_search 含 web_search+web_fetch；reverse_image 与 web_search 只登记用量、不设定死额度' },
     units: { type: 'number', description: '本次 acquire 要预占几次额度（正整数，默认 1）；approve 时为额外批准几次' },
     purpose: { type: 'string', description: '用途（如“核对路口形状”“切卫星切片”）' },
     title: { type: 'string', description: 'start_image：图片任务的短标题' },
@@ -455,8 +462,8 @@ export function apply(ctx, config = {}) {
 
 /**
  * 只属于「图寻模式」实例的运行期控制：
- * 1) tools/pre-execute：仅用户自选的通用工具次数上限或引擎检索硬上限会拦截；时间预算只提醒收敛，不禁用工具；卫星/路网/地形/3D实测与本地脚本不计入用户设置次数。
- *    内置 web_search/web_fetch 在这里自动计量 web_search 的每图 6 次硬上限。
+ * 1) tools/pre-execute：仅用户自选的通用工具次数上限会拦截普通工具；时间预算只提醒收敛，不禁用工具；卫星/路网/地形/3D实测与本地脚本不计入用户设置次数。
+ *    内置 web_search/web_fetch 在这里自动登记 web_search 用量，不设定死额度。
  * 2) systemPrompt 动态段：把「图寻设置」里保存的自定义补充提示词放在系统提示末尾。
  */
 export function registerRuntimeControls(ctx) {

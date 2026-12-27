@@ -50,13 +50,13 @@ try {
   assert.match(patch, /tool-tuxun-ui[\s\S]*?uiOnly: true/)
   assert.match(
     patch,
-    /1\. 分析图片[\s\S]*?2\. 引擎搜索（仅短程定向查证[\s\S]*?3\. 调用知识库[\s\S]*?4\. 查询地理数据[\s\S]*?5\. 确定位置/,
+    /1\. 分析图片[\s\S]*?2\. 引擎搜索（不依赖、非默认步骤[\s\S]*?3\. 调用知识库[\s\S]*?4\. 查询地理数据[\s\S]*?5\. 确定位置/,
   )
   assert.match(patch, /0\.22\.0–0\.27\.0 反错案、检索纪律与收敛优先准则[\s\S]*?可以未收口，不可以假收口/)
   assert.match(patch, /外部答案污染[\s\S]*?事后验证不等于独立发现[\s\S]*?作者或博主所在地不等于拍摄地/)
   assert.match(patch, /用户提示是待验证主张，不是事实也不是敌意[\s\S]*?如果用户没暗示这个地名/)
   assert.match(patch, /地理实测不限，工具活动不等于推理进展/)
-  assert.match(patch, /以图搜图每图最多 2 次；内置 `web_search` 与 `web_fetch` 合计每图最多 6 次/)
+  assert.match(patch, /不设定死额度，只登记用量/)
   assert.match(patch, /禁止习惯性上传整图或模糊截图，禁止批量裁剪轮询/)
   assert.match(patch, /精度由证据决定[\s\S]*?100 米内范围[\s\S]*?10 米级/)
   assert.doesNotMatch(patch, /禁止弃权，保底给出至少 10 km/)
@@ -68,7 +68,7 @@ try {
   assert.doesNotMatch(patch, /不写软件/)
   assert.match(patch, /地理实测不限/)
   assert.match(patch, /大规模本地脚本枚举/)
-  assert.match(patch, /以图搜图每图最多 2 次；内置 `web_search` 与 `web_fetch` 合计每图最多 6 次/)
+  assert.match(patch, /E5\. \*\*引擎检索不设定死额度，只登记用量\*\*/)
   const clientSource = await readFile(path.join(root, 'client.js'), 'utf8')
   assert.match(clientSource, /label: '图寻设置'/, '左侧栏应保留图寻设置入口')
   assert.match(clientSource, /id: MAP_TAB_ID/, '右侧栏应保留图寻地点图标签页')
@@ -187,7 +187,7 @@ try {
   assert.match(missingText, /没有检索到/)
   assert.match(missingText, /site:yuque\.com\/chaofun\/tuxun/)
   assert.match(missingText, /https:\/\/www\.bing\.com\/search\?q=/)
-  assert.match(missingText, /自动计量同一 web_search 硬上限/)
+  assert.match(missingText, /自动登记用量、不设定死额度/)
 
   // ---- `/tuxun` 命令：不产生模型消息，直接返回知识库速查结果；JSON 参数传给 handler 即可 ----
   const tuxunCommand = registeredCommands.get('tuxun')
@@ -475,7 +475,7 @@ try {
   process.env.DSH_TUXUN_STATE_DIR = mainStateDir
 
   // 配额：open 已自动登记第 1 张图（img-...-1），封案会结束该图计时；再显式开配额自检图。
-  // 地理实测不再受设置次数约束，只累计用量；引擎检索按每图硬上限拦截且不可批准追加。
+  // 地理实测不再受设置次数约束，只累计用量；引擎检索也不设定死额度，只登记用量，强烈建议不要依赖。
   const qStatus0 = await quota.execute({ action: 'status' })
   assert.match(qStatus0, /今日图片任务：1\/10；暂无当前图片/)
   assert.match(qStatus0, /时间预算：单图 15 分钟；今日 \d+\.\d\/180 分钟/)
@@ -489,11 +489,9 @@ try {
   const extraGeo = await quota.execute({ action: 'acquire', service: 'streetview', units: 1, purpose: '自检继续记录' })
   assert.match(extraGeo, /配额允许（不限次数）/)
   assert.match(extraGeo, /今日累计 501，本图累计 501/)
-  assert.match(await quota.execute({ action: 'acquire', service: 'reverse_image', units: 2, purpose: '自检用满硬上限' }), /配额允许（引擎检索受限）/)
-  const capDenied = await quota.execute({ action: 'acquire', service: 'reverse_image', units: 1, purpose: '自检超硬上限' })
-  assert.match(capDenied, /引擎检索硬上限：reverse_image 本图最多 2 次，已用 2 次/)
-  assert.match(capDenied, /不可申请追加/)
-  assert.match(await quota.execute({ action: 'approve', service: 'reverse_image', units: 1, note: '用户说：试图追加' }), /不允许追加额度/)
+  assert.match(await quota.execute({ action: 'acquire', service: 'reverse_image', units: 2, purpose: '自检仅登记用量' }), /配额允许（不设定死额度）/)
+  assert.match(await quota.execute({ action: 'acquire', service: 'reverse_image', units: 5, purpose: '自检继续登记用量' }), /今日累计 7，本图累计 7/)
+  assert.match(await quota.execute({ action: 'approve', service: 'reverse_image', units: 1, note: '用户说：试图追加' }), /不设定死额度.*无需追加额度/)
   assert.match(await quota.execute({ action: 'acquire', service: 'mystery', units: 1 }), /未知服务/)
   assert.match(await quota.execute({ action: 'start_image', title: '第二张' }), /今日图片任务已登记：img-\d+-3《第二张》（3\/10）/)
   for (let i = 4; i <= 10; i++) assert.match(await quota.execute({ action: 'start_image', title: `占位图 ${i}` }), /已登记/)
@@ -505,7 +503,7 @@ try {
   assert.equal(stateDir(), tempState)
   const quotaDisk = JSON.parse(await readFile(path.join(tempState, 'quota.json'), 'utf8'))
   assert.equal(quotaDisk.usage.streetview, 501)
-  assert.equal(quotaDisk.usage.reverse_image, 2)
+  assert.equal(quotaDisk.usage.reverse_image, 7)
   assert.equal(quotaDisk.images.length, 10)
   assert.equal(quotaDisk.imageUsage[quotaDisk.images[1].id].streetview, 501)
   const ledgerDisk = JSON.parse(await readFile(path.join(tempState, 'ledger.json'), 'utf8'))

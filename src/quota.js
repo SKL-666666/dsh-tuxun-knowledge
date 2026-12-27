@@ -22,6 +22,29 @@ export function policyFilePath() {
   return String(process.env.DSH_TUXUN_POLICY_FILE || '').trim() || POLICY_FILE
 }
 const FILE = 'quota.json'
+/** 「图寻设置」中的精确级别：只调整目标尺度与收口力度，绝不覆盖证据上限。 */
+export const PRECISION_LEVELS = {
+  coarse: {
+    label: '粗略',
+    target: '国家 / 大区',
+    rule: '只需判到国家或大区尺度即可收口，优先宏观气候、语言、道路与植被边界，省去街段级几何反演；证据不支持更细时直接停在粗尺度。',
+  },
+  standard: {
+    label: '标准',
+    target: '城市 / 区县',
+    rule: '目标为城市或区县，做到两条独立城市级硬证据与宏观形态吻合；不强制下探到门牌或机位。',
+  },
+  precise: {
+    label: '精确',
+    target: '路段 / 地标',
+    rule: '默认档：走完 S0–S5 六阶段链，用路网、卫星、地形或几何反演把候选压到路段/地标，并报误差来源与残差；证据不足仍按证据尺度停。',
+  },
+  extreme: {
+    label: '极精',
+    target: '门牌 / 机位',
+    rule: '目标为门牌或拍摄机位（≤30 m）：必须完成独立几何解算、两种以上参照交叉校验与残差/灵敏度自检，且建筑或门店身份有排他证据；未完成不得硬报米级精度。',
+  },
+}
 const INITIAL = {
   version: 1,
   day: null,
@@ -35,10 +58,13 @@ const INITIAL = {
 }
 
 /**
- * 引擎检索只做短程查证：以图搜图每图最多 2 次，普通联网搜索/抓取合计最多 6 次。
- * 这是硬上限，不随 dailyLimit × perImageFraction 放大，也不允许 approve 追加。
+ * 引擎检索（以图搜图、内置联网搜索/抓取）不设定死额度，只自动登记用量供观察。
+ * 不依赖它是提示词层面的推理纪律：仅在定向排他查证失败后作局部候选生成，失败即停；
+ * 显式停用服务与上游真实限流仍然生效。
  */
-export const ENGINE_SEARCH_CAPS = Object.freeze({ reverse_image: 2, web_search: 6 })
+export const ENGINE_SEARCH_CAPS = Object.freeze({})
+export const ENGINE_SEARCH_METERED_ONLY = Object.freeze(['reverse_image', 'web_search'])
+export const ENGINE_SEARCH_ADVISORY = '强烈建议不要依赖以图搜图/引擎检索，仅在定向排他检索失败后短程使用，连续两次无新增有效信息或触发验证即停'
 
 /** 地理实测不受用户设置的服务次数与通用工具调用次数约束；显式停用、墙钟时间与真实上游限流仍生效。 */
 export const UNLIMITED_GEO_SERVICES = Object.freeze([
@@ -54,7 +80,7 @@ export const UNLIMITED_GEO_TOOLS = Object.freeze([
 ])
 const UNLIMITED_SERVICE_SET = new Set(UNLIMITED_GEO_SERVICES)
 const UNLIMITED_TOOL_SET = new Set(UNLIMITED_GEO_TOOLS)
-/** 该工具在执行层自行预占每图硬上限，不再计入用户通用工具次数。 */
+/** 该工具在执行层自行登记用量，不再计入用户通用工具次数。 */
 const SELF_METERED_TOOL_SET = new Set(['tuxun_reverse_image'])
 
 export class QuotaError extends Error {}
@@ -97,6 +123,10 @@ const toolCallLimit = raw.toolCallLimit === undefined ? 0 : Number(raw.toolCallL
 if (!Number.isInteger(toolCallLimit) || toolCallLimit < 0 || toolCallLimit > 500) throw new QuotaError('quota-policy.json：toolCallLimit 必须是 0–500 的整数（0=不按次数拦截，鼓励高强度推理）')
   if (typeof customPrompt !== 'string') throw new QuotaError('quota-policy.json：customPrompt 必须是字符串')
   if (customPrompt.length > 4000) throw new QuotaError('quota-policy.json：customPrompt 不能超过 4000 字')
+  const estimateCaptureTime = raw.estimateCaptureTime === undefined ? true : raw.estimateCaptureTime
+  if (typeof estimateCaptureTime !== 'boolean') throw new QuotaError('quota-policy.json：estimateCaptureTime 必须是 true 或 false')
+  const precisionLevel = raw.precisionLevel === undefined ? 'precise' : String(raw.precisionLevel)
+  if (!Object.hasOwn(PRECISION_LEVELS, precisionLevel)) throw new QuotaError(`quota-policy.json：precisionLevel 必须是 ${Object.keys(PRECISION_LEVELS).join(' / ')} 之一`)
   if (!raw.services || typeof raw.services !== 'object' || Array.isArray(raw.services)) throw new QuotaError('quota-policy.json：services 必须为对象')
   const services = {}
   for (const [rawKey, value] of Object.entries(raw.services)) {
@@ -118,7 +148,7 @@ if (!Number.isInteger(toolCallLimit) || toolCallLimit < 0 || toolCallLimit > 500
   return {
     timezone: tz, dailyImageLimit, fraction, services, note,
     perImageTimeMinutes, dailyTimeMinutes, timeWarnPercent, enforceTimeBudget,
-    toolCallLimit, customPrompt: customPrompt.trim(),
+    toolCallLimit, customPrompt: customPrompt.trim(), estimateCaptureTime, precisionLevel,
   }
 }
 
@@ -139,6 +169,8 @@ export async function savePolicyDocument(raw) {
     enforceTimeBudget: policy.enforceTimeBudget,
     toolCallLimit: policy.toolCallLimit,
     customPrompt: policy.customPrompt,
+    estimateCaptureTime: policy.estimateCaptureTime,
+    precisionLevel: policy.precisionLevel,
     note: policy.note,
     services: policy.services,
   }
@@ -174,8 +206,6 @@ function pushAudit(state, event) {
 }
 
 function perImageLimitFor(serviceName, service, policy) {
-  const focusedCap = ENGINE_SEARCH_CAPS[serviceName]
-  if (focusedCap !== undefined) return focusedCap
   return Math.max(1, Math.floor(service.dailyLimit * policy.fraction))
 }
 
@@ -275,6 +305,8 @@ export function timeBudgetSnapshot(state, policy, nowMs = Date.now()) {
     dailyLevel: level(dailyUsedSeconds, dailyLimitSeconds),
     toolCallLevel: toolUnlimited || !active ? 'unlimited' : (toolCallsUsed >= toolCallLimit ? 'reached' : toolCallsUsed >= Math.ceil(toolCallLimit * warnPercent / 100) ? 'warning' : 'ok'),
     toolUnlimited,
+    estimateCaptureTime: policy.estimateCaptureTime,
+    precisionLevel: policy.precisionLevel,
   }
 }
 
@@ -285,7 +317,10 @@ function minutesText(seconds) {
 /** 给模型看的单段预算提醒；所有图寻工具输出（ledger export 除外）都会附带当前值。 */
 export function formatTimeNotice(tb) {
   if (!tb?.active) return ''
-  const head = `时间预算（软提醒，到点不禁用工具）：本图已用 ${minutesText(tb.perImageUsedSeconds)}/${tb.perImageMinutes} 分钟（余 ${minutesText(tb.perImageRemainingSeconds)}）；今日累计 ${minutesText(tb.dailyUsedSeconds)}/${tb.dailyMinutes} 分钟；提醒阈值 ${tb.warnPercent}%。工具调用：本图已用 ${tb.toolCallsUsed} 次（${tb.toolUnlimited ? '不设次数上限，持续推理直到证据收口' : `上限 ${tb.toolCallLimit} 次，余 ${tb.toolCallsRemaining} 次`}）。`
+  const baseHead = `时间预算（软提醒，到点不禁用工具）：本图已用 ${minutesText(tb.perImageUsedSeconds)}/${tb.perImageMinutes} 分钟（余 ${minutesText(tb.perImageRemainingSeconds)}）；今日累计 ${minutesText(tb.dailyUsedSeconds)}/${tb.dailyMinutes} 分钟；提醒阈值 ${tb.warnPercent}%。工具调用：本图已用 ${tb.toolCallsUsed} 次（${tb.toolUnlimited ? '不设次数上限，持续推理直到证据收口' : `上限 ${tb.toolCallLimit} 次，余 ${tb.toolCallsRemaining} 次`}）。`
+  const level = PRECISION_LEVELS[tb.precisionLevel] ?? PRECISION_LEVELS.precise
+  const goal = `推理目标（用户在「图寻设置」中设定）：拍摄时间推算=${tb.estimateCaptureTime === false ? '关闭，不主动做时间反演，只记录画面或文字中直接可见的时间线索' : '开启，按光影/天气/季节/广告/车型等线索做时间反演并与地点联合约束，不编造精确日期'}；精确级别=${level.label}（目标 ${level.target}，${level.rule}）`
+  const head = baseHead + goal
   let action = ''
   if (tb.perImageLevel === 'reached') {
     action = '【本图时间预算到点·仅提醒】所有工具仍可用，但请尽快收敛：优先核对最关键的判别性缺口，整理证据、反证与结论；不要因为到点就草率交卷，也不用停下来等加时。'
@@ -327,7 +362,7 @@ export function readSupplementPrompt() {
 /**
  * 每题工具调用预算闸门（由 DSH tools/pre-execute 钩子调用）。
  * 只统计当前图片题里受用户通用上限约束的工具；账本/配额书签、地理实测与本地脚本豁免。
- * 内置 web_search/web_fetch 仍会在这里自动预留引擎硬额度；尚未开案时若调用它们会建立当前图片任务。
+ * 内置 web_search/web_fetch 仍会在这里自动登记引擎检索用量；尚未开案时若调用它们会建立当前图片任务。
  */
 export async function checkToolCallBudget({ toolName } = {}) {
   const name = String(toolName ?? '').trim()
@@ -350,8 +385,8 @@ export async function checkToolCallBudget({ toolName } = {}) {
         used, limit: policy.toolCallLimit,
       }
     }
-    // 内置 web_search / web_fetch 在 pre-execute 自动预留 web_search 硬上限额度，
-    // 模型不能靠漏掉手动 acquire 绕过上限；普通工具预算不足时先拒绝，不预扣服务额度。
+    // 内置 web_search / web_fetch 在 pre-execute 自动登记 web_search 用量，不设定死额度，
+    // 模型不需要手动 acquire；普通工具预算不足时先拒绝，不预扣服务额度。
     if (autoService) {
       const grant = reserveQuotaInState(state, policy, {
         serviceName: autoService, units: 1, purpose: `内置 ${name} 自动计量`, imageId: image?.id, nowMs: now.getTime(),
@@ -399,13 +434,7 @@ export async function checkToolCallBudget({ toolName } = {}) {
 export function formatToolBudgetDenial(result) {
   if (result?.autoMetered && result?.quota) {
     const q = result.quota
-    if (q.reason === 'search_limit_exhausted' || q.reason === 'approval_required') {
-      const limit = q.perImageLimit ?? ENGINE_SEARCH_CAPS[q.service] ?? '—'
-      const used = q.usedByImage ?? '—'
-      return `图寻引擎检索限流：本图 ${q.service} 已用 ${used}/${limit} 次（含 web_search 与 web_fetch；以图搜图另限每图 ${ENGINE_SEARCH_CAPS.reverse_image} 次），本次 ${result.toolName} 被拒绝且未执行。禁止批量刷图、批量搜索、抓取文章/视频内容或长时间追着引擎找答案；请停止外部文搜/识图，改用知识库、卫星、路网、地形、3D/几何测量、脚本枚举与读图验证，或基于现有证据未收口。`
-    }
     if (q.reason === 'service_disabled') return `图寻引擎检索已停用：web_search 服务未启用，本次 ${result.toolName} 未执行。改用知识库与地理实测，或由用户在左侧栏「图寻设置」启用。`
-    if (q.reason === 'daily_limit_exhausted') return `图寻引擎检索今日总额度不足（今日已用 ${q.usedToday}/${q.dailyLimit}），本次 ${result.toolName} 未执行且未扣额度。停止新增外搜，改用地理实测与已有证据收束。`
     if (q.reason === 'daily_image_limit') return `图寻配额拒绝：今日图片任务已达上限 ${q.imagesUsed}/${q.dailyImageLimit}，本次 ${result.toolName} 未执行。不要再发起联网检索，整理现有证据并等次日重置。`
     return `图寻引擎检索闸门拒绝（${q.reason ?? 'unknown'}），本次 ${result.toolName} 未执行。`
   }
@@ -435,8 +464,9 @@ export async function getQuotaStatus() {
         perImageLimit,
         usedByActiveImage: imageId ? (state.imageUsage[imageId]?.[name] ?? 0) : 0,
         approvedExtraForActiveImage: imageId ? (state.approvals[imageId]?.[name] ?? 0) : 0,
-        unlimited: UNLIMITED_SERVICE_SET.has(name),
-        hardCapped: ENGINE_SEARCH_CAPS[name] !== undefined,
+        unlimited: UNLIMITED_SERVICE_SET.has(name) || ENGINE_SEARCH_METERED_ONLY.includes(name),
+        hardCapped: false,
+        advisory: ENGINE_SEARCH_METERED_ONLY.includes(name),
       }
     }
     return {
@@ -448,6 +478,8 @@ export async function getQuotaStatus() {
       fraction: policy.fraction,
       toolCallLimit: policy.toolCallLimit,
       customPrompt: policy.customPrompt,
+      estimateCaptureTime: policy.estimateCaptureTime,
+      precisionLevel: policy.precisionLevel,
       timeBudget: timeBudgetSnapshot(state, policy),
       note: policy.note,
       services,
@@ -514,12 +546,11 @@ function reserveQuotaInState(state, policy, { serviceName, units = 1, purpose = 
   const usedToday = state.usage[service] ?? 0
   const usedByImage = state.imageUsage[image.id]?.[service] ?? 0
   const extraApproved = state.approvals[image.id]?.[service] ?? 0
-  const unlimited = UNLIMITED_SERVICE_SET.has(service)
-  const hardCapped = ENGINE_SEARCH_CAPS[service] !== undefined
-  const base = { service, requested: amount, imageId: image.id, day, dailyLimit, perImageLimit, usedToday, usedByImage, extraApproved, unlimited, hardCapped }
+  const advisory = ENGINE_SEARCH_METERED_ONLY.includes(service)
+  const unlimited = UNLIMITED_SERVICE_SET.has(service) || advisory
+  const base = { service, requested: amount, imageId: image.id, day, dailyLimit, perImageLimit, usedToday, usedByImage, extraApproved, unlimited, hardCapped: false, advisory }
   if (!unlimited) {
-    // 引擎检索只受自身每图硬上限约束，不因每日/单图软预算配置得更低而提前失效。
-    if (!hardCapped && usedToday + amount > dailyLimit) {
+    if (usedToday + amount > dailyLimit) {
       return {
         ...base,
         allowed: false,
@@ -527,14 +558,7 @@ function reserveQuotaInState(state, policy, { serviceName, units = 1, purpose = 
         remainingToday: Math.max(0, dailyLimit - usedToday),
       }
     }
-    if (hardCapped && usedByImage + amount > perImageLimit) {
-      return {
-        ...base,
-        allowed: false,
-        reason: 'search_limit_exhausted',
-      }
-    }
-    if (!hardCapped && usedByImage + amount > perImageLimit + extraApproved) {
+    if (usedByImage + amount > perImageLimit + extraApproved) {
       return {
         ...base,
         allowed: false,
@@ -558,8 +582,8 @@ function reserveQuotaInState(state, policy, { serviceName, units = 1, purpose = 
 
 /**
  * 预占额度。allowed=true 才可执行外部请求；调用失败不退额度（防止循环重试烧免费额度）。
- * 普通服务过量返回 approval_required / daily_limit_exhausted；引擎检索是每图硬上限，返回 search_limit_exhausted。
- * 卫星、路网、地形等地理实测服务只记录用量，不受设置中的服务次数上限约束。
+ * 普通服务过量返回 approval_required / daily_limit_exhausted；
+ * 地理实测与引擎检索（以图搜图/联网搜索抓取）只登记用量，不设固定额度。
  */
 export async function acquireQuota({ service: serviceName, units = 1, purpose = '', imageId } = {}) {
   const policy = await loadPolicy()
@@ -575,12 +599,11 @@ export async function acquireQuota({ service: serviceName, units = 1, purpose = 
 export async function approveQuota({ service: serviceName, units = 1, note, imageId } = {}) {
   const policy = await loadPolicy()
   const { service, cfg } = serviceInfo(policy, serviceName)
-  const focusedCap = ENGINE_SEARCH_CAPS[service]
-  if (focusedCap !== undefined) {
-    throw new QuotaError(`${service} 是引擎检索硬限流服务：每图最多 ${focusedCap} 次，不允许追加额度。请停止外搜/识图，改用知识库、卫星、路网、地形、3D 几何测量或本地枚举。`)
-  }
   if (UNLIMITED_SERVICE_SET.has(service)) {
     throw new QuotaError(`${service} 是地理实测服务：不限次数，只记录用量，无需追加额度。显式停用、墙钟时间闸门与上游真实限流仍然生效。`)
+  }
+  if (ENGINE_SEARCH_METERED_ONLY.includes(service)) {
+    throw new QuotaError(`${service} 不设定死额度，只登记用量，无需追加额度。${ENGINE_SEARCH_ADVISORY}。`)
   }
   const amount = normalizeUnits(units, 'units')
   const consent = String(note ?? '').trim()
@@ -614,23 +637,21 @@ export function formatQuotaStatus(status) {
     `今日图片任务：${status.imagesUsed}/${status.dailyImageLimit}${status.activeImage ? `；当前 ${status.activeImage.id}《${status.activeImage.title}》` : '；暂无当前图片'}`,
     formatTimeNotice(status.timeBudget) || `时间预算：单图 ${status.timeBudget?.perImageMinutes ?? '—'} 分钟；今日 ${minutesText(status.timeBudget?.dailyUsedSeconds ?? 0)}/${status.timeBudget?.dailyMinutes ?? '—'} 分钟（暂无当前图片计时）。`,
     `${status.toolCallLimit > 0 ? `本图部分工具调用上限 ${status.toolCallLimit} 次（卫星、路网、地形、3D/几何测量与本地脚本不计次）` : '本图工具调用不设硬次数上限（0=持续推理；卫星、路网、地形、3D/几何实测与账本始终豁免）'}；自定义补充提示词${status.customPrompt ? `已设置 ${status.customPrompt.length} 字` : '未设置'}。`,
+    `推理目标：拍摄时间推算 ${status.estimateCaptureTime === false ? '关闭（不主动做时间反演）' : '开启（光影/季节/天气时间反演）'}；精确级别 ${PRECISION_LEVELS[status.precisionLevel]?.label ?? '精确'}（${PRECISION_LEVELS[status.precisionLevel]?.target ?? '路段 / 地标'}，证据不足时仍按证据尺度停）。`,
     '服务用量与限制（地理实测自动登记，只记录用量）：',
   ]
   for (const [name, s] of Object.entries(status.services)) {
     if (s.unlimited) {
-      lines.push(`- ${name}${s.enabled === false ? '【已停用】' : ''}（${s.label}，${s.unit}）：不限次数，只记录用量；今日已用 ${s.usedToday}；本图已用 ${status.activeImage ? s.usedByActiveImage : '—'}`)
+      const desc = s.advisory ? `不设定死额度，只登记用量；${ENGINE_SEARCH_ADVISORY}` : '不限次数，只记录用量'
+      lines.push(`- ${name}${s.enabled === false ? '【已停用】' : ''}（${s.label}，${s.unit}）：${desc}；今日已用 ${s.usedToday}；本图已用 ${status.activeImage ? s.usedByActiveImage : '—'}`)
       continue
     }
     const imagePart = status.activeImage
       ? `本图 ${s.usedByActiveImage}/${s.perImageLimit}${s.approvedExtraForActiveImage ? ` + 已批 ${s.approvedExtraForActiveImage}` : ''}`
       : '本图 —'
-    if (s.hardCapped) {
-      lines.push(`- ${name}${s.enabled === false ? '【已停用】' : ''}（${s.label}，${s.unit}）：今日已记录 ${s.usedToday}；本图硬上限 ${s.perImageLimit} 次，已用 ${status.activeImage ? s.usedByActiveImage : '—'}（不可追加，不受每日软预算影响）`)
-    } else {
-      lines.push(`- ${name}${s.enabled === false ? '【已停用】' : ''}（${s.label}，${s.unit}）：今日 ${s.usedToday}/${s.dailyLimit}；${imagePart}`)
-    }
+    lines.push(`- ${name}${s.enabled === false ? '【已停用】' : ''}（${s.label}，${s.unit}）：今日 ${s.usedToday}/${s.dailyLimit}；${imagePart}`)
   }
-  lines.push(`规则：每天最多 ${status.dailyImageLimit} 张图。卫星、路网、地形等地理实测不受次数设置约束；以图搜图每图硬上限 ${ENGINE_SEARCH_CAPS.reverse_image} 次，联网搜索/抓取每图合计硬上限 ${ENGINE_SEARCH_CAPS.web_search} 次，均不可 approve 追加。若以后接入其他计次服务，默认每图 ≤ 当日额度的 ${Math.round(status.fraction * 100)}%，超限须经用户明确同意后 approve；地理实测不使用该规则。`)
+  lines.push(`规则：每天最多 ${status.dailyImageLimit} 张图。卫星、路网、地形等地理实测不限次数，只记录用量；以图搜图、联网搜索/抓取不设定死额度，只登记用量，${ENGINE_SEARCH_ADVISORY}。显式停用服务与上游真实限流仍生效。其他计次服务默认每图 ≤ 当日额度的 ${Math.round(status.fraction * 100)}%，超限须经用户明确同意后 approve。`)
   return lines.join('\n')
 }
 
@@ -638,22 +659,18 @@ export function formatStartResult(result) {
   if (!result.allowed) {
     return `配额拒绝：今日图片任务已达上限 ${result.used}/${result.limit}。今天不能再自动开始新图片；等到次日重置，或由你在配置中明确提高 dailyImageLimit。`
   }
-  return `今日图片任务已登记：${result.image.id}《${result.image.title}》（${result.used}/${result.limit}）。地理实测工具会在联网前自动登记用量，直接调用即可；内置 web_search/web_fetch 与 tuxun_reverse_image 由工具层自动计量硬上限，也不要手动 acquire。`
+  return `今日图片任务已登记：${result.image.id}《${result.image.title}》（${result.used}/${result.limit}）。地理实测工具与内置 web_search/web_fetch、tuxun_reverse_image 都会自动登记用量，直接调用即可，不要手动 acquire；${ENGINE_SEARCH_ADVISORY}。`
 }
 
 export function formatAcquireResult(result) {
   if (result.allowed) {
     if (result.unlimited) {
-      return `配额允许（不限次数）：${result.service} ${result.requested} 次已登记（${result.imageId}；今日累计 ${result.usedToday}，本图累计 ${result.usedByImage}；仅统计，不受设置次数门槛限制）。豁免的是设置里的调用次数，服务显式停用和上游真实限流仍生效；时间预算只提醒收敛。`
+      const hint = result.advisory ? `；${ENGINE_SEARCH_ADVISORY}` : ''
+      const label = result.advisory ? '不设定死额度' : '不限次数'
+      return `配额允许（${label}）：${result.service} ${result.requested} 次已登记（${result.imageId}；今日累计 ${result.usedToday}，本图累计 ${result.usedByImage}；仅统计，不受设置次数门槛限制）。服务显式停用和上游真实限流仍生效；时间预算只提醒收敛${hint}。`
     }
     const extra = result.extraApproved ? `+已批 ${result.extraApproved}` : ''
-    if (result.hardCapped) {
-      return `配额允许（引擎检索受限）：${result.service} ${result.requested} 次（${result.imageId}；今日已记录 ${result.usedToday}；本图硬上限 ${result.perImageLimit} 次，已用 ${result.usedByImage}）。本次仅允许短程定向查证；禁止批量刷图、连续多轮搜索或抓取内容，更多判断改用知识库与地理实测。`
-    }
     return `配额允许：${result.service} ${result.requested} 次（${result.imageId}；今日 ${result.usedToday}/${result.dailyLimit}；本图 ${result.usedByImage}/${result.perImageLimit}${extra}）。已扣预留，现在才可发这一次实际请求；同一结果应缓存，失败/重试不要重复 acquire。`
-  }
-  if (result.reason === 'search_limit_exhausted') {
-    return `引擎检索硬上限：${result.service} 本图最多 ${result.perImageLimit} 次，已用 ${result.usedByImage} 次，本次请求 ${result.requested} 次未放行、未扣额度、未发请求，也不可申请追加。停止继续外搜/识图；改用知识库、卫星、路网、地形、3D/几何测量、本地读图与脚本枚举，或基于现有证据未收口。`
   }
   if (result.reason === 'approval_required') {
     return `配额闸门暂停：${result.service} 请求 ${result.requested} 次会超过本图上限（本图已用 ${result.usedByImage}/${result.perImageLimit}${result.extraApproved ? ` + 已批 ${result.extraApproved}` : ''}；今日 ${result.usedToday}/${result.dailyLimit}）。尚未扣额度、也未发请求。\n必须：向用户说明用途、次数和预计收益，等用户明确同意后，才能调用 tuxun_quota action="approve"（units=超出所需、note=用户同意的原话）；不要自行 approve，也不要绕过闸门。`

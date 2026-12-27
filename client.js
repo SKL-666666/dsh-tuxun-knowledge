@@ -19,6 +19,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
     const MAP_ENDPOINT = '/plugins/dsh-tuxun-knowledge/map'
     const MAP_KIND = 'tuxun-map'
     const MAP_TAB_ID = 'dsh-tuxun-knowledge.map'
+    const TUXUN_PRESET = 'tuxun'
     const buttonStyle = {
       font: 'inherit', fontSize: 13, lineHeight: 1.35, padding: '7px 12px', borderRadius: 9,
       border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.35))',
@@ -62,6 +63,32 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       } catch {
         return path
       }
+    }
+
+    // 右侧栏「图寻地点图」只跟随当前打开的会话：会话 ID 与预设都从 DSH 客户端服务实时读取。
+    function activeSessionId(ctx) {
+      try {
+        return String(ctx?.get?.('uiSession')?.adapter?.current?.getSnapshot?.()?.key ?? '').trim()
+      } catch { return '' }
+    }
+    function matchesTuxunPreset(value) {
+      return typeof value === 'string' && (value === TUXUN_PRESET || value.includes('图寻'))
+    }
+    function isTuxunPreset(ctx, sessionId) {
+      const sid = String(sessionId ?? '').trim()
+      if (!sid) return false
+      try {
+        const sessions = ctx?.get?.('sessions')
+        const live = sessions?.binding?.(sid)?.session?.projections?.faceOf?.('agentPreset')?.getSnapshot?.()
+        if (typeof live === 'string') return matchesTuxunPreset(live)
+        const snap = sessions?.getSnapshot?.()
+        if (matchesTuxunPreset(snap?.projectionsBySession?.[sid]?.values?.agentPreset)) return true
+        if (matchesTuxunPreset(snap?.items?.find(item => item.id === sid)?.projectionValues?.agentPreset)) return true
+      } catch { /* 服务尚未就绪时按非图寻处理，避免串会话 */ }
+      return false
+    }
+    function isTuxunSession(ctx) {
+      return isTuxunPreset(ctx, activeSessionId(ctx))
     }
 
     async function requestJson(method, body) {
@@ -110,6 +137,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         dailyTimeMinutes: String(policy?.dailyTimeMinutes ?? 180),
         timeWarnPercent: String(policy?.timeWarnPercent ?? 80),
         enforceTimeBudget: false, // 0.26.0：时间预算只提醒收敛，不禁用工具
+        estimateCaptureTime: policy?.estimateCaptureTime !== false,
+        precisionLevel: String(policy?.precisionLevel ?? 'precise'),
         note: String(policy?.note ?? ''),
         customPrompt: String(policy?.customPrompt ?? ''),
         services,
@@ -135,6 +164,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         dailyTimeMinutes: Number(draft.dailyTimeMinutes),
         timeWarnPercent: Number(draft.timeWarnPercent),
         enforceTimeBudget: false,
+        estimateCaptureTime: Boolean(draft.estimateCaptureTime),
+        precisionLevel: String(draft.precisionLevel ?? 'precise'),
         note: String(draft.note ?? ''),
         customPrompt: String(draft.customPrompt ?? ''),
         services,
@@ -279,24 +310,20 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             const count = Number(item.usedToday) || 0
             const unit = item.unit || '次'
             const unlimited = item.unlimited === true
-            const hardCapped = item.hardCapped === true
+            const advisory = item.advisory === true
             const cap = Number(item.dailyLimit) || 1
             const activeCount = Number(item.usedByActiveImage) || 0
             const perImageCap = Number(item.perImageLimit) || 1
-            const pct = unlimited ? 0 : hardCapped
-              ? Math.min(100, Math.max(0, Math.round((activeCount / perImageCap) * 100)))
-              : Math.min(100, Math.max(0, Math.round((count / cap) * 100)))
-            const warn = !unlimited && (hardCapped ? activeCount >= perImageCap : count >= cap)
+            const pct = unlimited ? 0 : Math.min(100, Math.max(0, Math.round((count / cap) * 100)))
+            const warn = !unlimited && count >= cap
             const valueText = unlimited
               ? count + ' ' + unit + '（不限次数）'
-              : hardCapped
-                ? '今日已登记 ' + count + ' ' + unit
-                : count + ' / ' + cap + ' ' + unit
+              : count + ' / ' + cap + ' ' + unit
             const noteText = unlimited
-              ? '地理实测：自动登记，只记录用量 · 本图已登记 ' + activeCount + ' ' + unit
-              : hardCapped
-                ? '每图硬上限 ' + perImageCap + ' ' + unit + ' · 本图已用 ' + activeCount + '（不可追加）'
-                : '每图上限 ' + (item.perImageLimit ?? '—') + ' ' + unit + ' · 当前图已用 ' + activeCount +
+              ? (advisory
+                ? '不设定死额度，只登记用量；建议不要依赖以图搜图 · 本图已登记 ' + activeCount + ' ' + unit
+                : '地理实测：自动登记，只记录用量 · 本图已登记 ' + activeCount + ' ' + unit)
+              : '每图上限 ' + (item.perImageLimit ?? '—') + ' ' + unit + ' · 当前图已用 ' + activeCount +
                   (item.approvedExtraForActiveImage ? '（另批 ' + item.approvedExtraForActiveImage + '）' : '')
             return h(
               'div',
@@ -318,6 +345,12 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
   { id: 'standard', name: '标准', desc: '15 分钟 · 不限工具次数', values: { perImageTimeMinutes: 15, toolCallLimit: 0, dailyTimeMinutes: 180 } },
   { id: 'deep', name: '深挖', desc: '30 分钟 · 不限工具次数', values: { perImageTimeMinutes: 30, toolCallLimit: 0, dailyTimeMinutes: 360 } },
   { id: 'marathon', name: '长考', desc: '60 分钟 · 不限工具次数', values: { perImageTimeMinutes: 60, toolCallLimit: 0, dailyTimeMinutes: 720 } },
+    ]
+    const PRECISION_OPTIONS = [
+      { id: 'coarse', label: '粗略（国家 / 大区）' },
+      { id: 'standard', label: '标准（城市 / 区县）' },
+      { id: 'precise', label: '精确（路段 / 地标，默认）' },
+      { id: 'extreme', label: '极精（门牌 / 机位）' },
     ]
 
     function activeModeOf(draft) {
@@ -460,6 +493,31 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
                   ),
                   h('p', { className: 'txp-note', style: { marginTop: '10px' } },
                     '模式同时设置每题时长、工具调用上限、每日时间预算和提醒阈值；时间到点只提醒收敛、不禁用工具；不改每日图片数、服务额度或 Key。',
+                  ),
+                ),
+                h(
+                  'section',
+                  { className: 'txp-card' },
+                  h('div', { className: 'txp-card-head' },
+                    h('h2', { className: 'txp-card-title' }, '推理目标'),
+                    h('span', { className: 'txp-muted' }, '控制是否推算拍摄时间与精确级别；级别只调整目标与收口力度，永远不得超过证据支持的尺度'),
+                  ),
+                  h('label', { className: 'txp-check', style: { marginBottom: '10px' } },
+                    h('input', {
+                      type: 'checkbox', checked: draft.estimateCaptureTime !== false,
+                      onChange: (event) => setField('estimateCaptureTime')(event.target.checked),
+                    }),
+                    '推算拍摄时间（开启后按光影、天气、季节、广告与车型等线索做时间反演，与地点联合约束；关闭后只记录直接可见的时间线索）',
+                  ),
+                  h(
+                    'label',
+                    { className: 'txp-field' },
+                    h('span', null, '精确级别'),
+                    h('select', {
+                      className: 'txp-input', value: draft.precisionLevel || 'precise',
+                      onChange: (event) => setField('precisionLevel')(event.target.value),
+                    }, ...PRECISION_OPTIONS.map(option => h('option', { key: option.id, value: option.id }, option.label))),
+                    h('span', { className: 'txp-muted' }, '极精档须完成独立几何解算与残差自检，且建筑/门店身份有排他证据；证据不足仍按证据尺度停，不硬报米级精度。'),
                   ),
                 ),
                 h(
@@ -665,6 +723,24 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
                     ),
                     h(
                       'label',
+                      { className: 'txp-check' },
+                      h('input', {
+                        type: 'checkbox', checked: draft.estimateCaptureTime !== false,
+                        onChange: (event) => setField('estimateCaptureTime')(event.target.checked),
+                      }),
+                      '推算拍摄时间',
+                    ),
+                    h(
+                      'label',
+                      { className: 'txp-field' },
+                      h('span', null, '精确级别'),
+                      h('select', {
+                        className: 'txp-input', value: draft.precisionLevel || 'precise',
+                        onChange: (event) => setField('precisionLevel')(event.target.value),
+                      }, ...PRECISION_OPTIONS.map(option => h('option', { key: option.id, value: option.id }, option.label))),
+                    ),
+                    h(
+                      'label',
                       { className: 'txp-field txp-full' },
                       h('span', null, '备注（可选）'),
                       h('textarea', { className: 'txp-input', rows: 2, value: draft.note, onChange: (e) => setField('note')(e.target.value), placeholder: '例如：周末放宽、某服务临时降额……' }),
@@ -719,7 +795,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
                   { className: 'txp-card' },
                   h('div', { className: 'txp-card-head' },
                     h('h2', { className: 'txp-card-title' }, '服务开关与限制'),
-                    h('span', { className: 'txp-muted' }, '地理实测不限次数；以图搜图和联网检索有每图硬上限'),
+                    h('span', { className: 'txp-muted' }, '地理实测与引擎检索不设定死额度；建议不要依赖以图搜图/联网检索'),
                   ),
                   h(
                     'div',
@@ -728,8 +804,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
                       const live = status?.services?.[name]
                       const unit = live?.unit || cfg.unit || '次'
                       const svcEnabled = draft.services?.[name]?.enabled !== false
-                      const unlimited = live?.unlimited === true || ['geocode', 'satellite', 'satellite_key', 'road', 'terrain', 'terrain_key', 'streetview', 'streetview_key', 'other'].includes(name)
-                      const hardCapped = live?.hardCapped === true || ['reverse_image', 'web_search'].includes(name)
+                      const advisory = live?.advisory === true || ['reverse_image', 'web_search'].includes(name)
+                      const unlimited = live?.unlimited === true || advisory || ['geocode', 'satellite', 'satellite_key', 'road', 'terrain', 'terrain_key', 'streetview', 'streetview_key', 'other'].includes(name)
                       return h(
                         'div',
                         { className: 'txp-svc' + (svcEnabled ? '' : ' off'), key: name },
@@ -745,10 +821,10 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
                           '启用此服务（停用后该服务查询会被拒绝）',
                         ),
                         unlimited
-                          ? h('div', { className: 'txp-svc-use' }, h('span', null, '不限次数 · 只登记用量，不设每日次数上限'))
-                          : hardCapped
-                            ? h('div', { className: 'txp-svc-use' }, h('span', null, '每图硬上限 ' + (live?.perImageLimit ?? '—') + ' ' + unit + '（不可调，不可追加）'))
-                            : h(NumField, {
+                          ? h('div', { className: 'txp-svc-use' }, h('span', null, advisory
+                            ? '不设定死额度 · 只登记用量，建议不要依赖以图搜图/引擎检索'
+                            : '不限次数 · 只登记用量，不设每日次数上限'))
+                          : h(NumField, {
                                 label: '每日上限（' + unit + '）', value: draft.services?.[name]?.dailyLimit ?? '',
                                 min: 1, max: 100000000, step: 1, onChange: setServiceLimit(name), disabled: !svcEnabled,
                               }),
@@ -756,9 +832,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
                           h('span', null, svcEnabled
                             ? unlimited
                               ? '今日已登记 ' + (live?.usedToday ?? 0) + ' ' + unit + ' · 本图已登记 ' + (live?.usedByActiveImage ?? 0) + ' ' + unit
-                              : hardCapped
-                                ? '今日已登记 ' + (live?.usedToday ?? 0) + ' ' + unit + ' · 本图已用 ' + (live?.usedByActiveImage ?? 0) + ' / ' + (live?.perImageLimit ?? '—') + ' ' + unit
-                                : '今天已用 ' + (live?.usedToday ?? 0) + ' / ' + (live?.dailyLimit ?? cfg.dailyLimit) + ' ' + unit + ' · 每图上限 ' + (live?.perImageLimit ?? '—')
+                              : '今天已用 ' + (live?.usedToday ?? 0) + ' / ' + (live?.dailyLimit ?? cfg.dailyLimit) + ' ' + unit + ' · 每图上限 ' + (live?.perImageLimit ?? '—')
                             : '已停用 · 保存后不会发起该服务查询；如需恢复勾选上方开关'),
                         ),
                       )
@@ -781,22 +855,166 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
     }
 
     // ── 图寻地点图：无第三方地图库的轻量 Web Mercator 瓦片地图 ─────────────
-    // 坐标统一 WGS-84；Esri World Street Map / World Imagery 免 Key，仅用于候选核对。
-    // 纯地图模式：暖砂底色、低清瓦片垫底、整数级即时缩放。
-    const TILE_SOURCES = {
-      street: {
-        label: '街道', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      },
-      satellite: {
-        label: '卫星', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      },
+    // 数据一律以 WGS-84 入账；底图按图层坐标系（WGS84 / GCJ-02）投影显示。
+    // 借鉴 uom-airspace-viewer 的 BASEMAPS 注册表与坐标系换算：底图瓦片按各自
+    // 坐标系网格取图，标记/视野/测距在显示坐标系与 WGS-84 之间精确互转，
+    // 避免在国内高德/腾讯底图上出现 300~600m 的静默偏移。
+    const BASEMAPS = [
+      { id: 'esri_img', label: 'Esri · 卫星影像', crs: 'WGS84', note: '无偏移',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr: '© Esri' },
+      { id: 'esri_str', label: 'Esri · 街道', crs: 'WGS84', note: '无偏移',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        attr: '© Esri' },
+      { id: 'esri_top', label: 'Esri · 地形', crs: 'WGS84', note: '无偏移',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        attr: '© Esri' },
+      { id: 'amap_vec', label: '高德 · 矢量', crs: 'GCJ-02', note: '偏移 300~600m',
+        url: 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+        sub: '1234', attr: '© 高德地图' },
+      { id: 'amap_sat', label: '高德 · 卫星', crs: 'GCJ-02', note: '偏移 300~600m',
+        url: 'https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',
+        sub: '1234', attr: '© 高德地图' },
+      { id: 'amap_satl', label: '高德 · 卫星+路网注记', crs: 'GCJ-02', note: '偏移 300~600m',
+        group: ['amap_sat', 'amap_lbl'], attr: '© 高德地图' },
+      { id: 'amap_lbl', label: '高德 · 影像注记（叠加用）', crs: 'GCJ-02', note: '偏移 300~600m',
+        url: 'https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}',
+        sub: '1234', attr: '© 高德地图', overlay: true },
+      { id: 'tx_vec', label: '腾讯 · 矢量', crs: 'GCJ-02', note: '偏移 300~600m',
+        url: 'https://rt{s}.map.gtimg.com/realtime?z={z}&x={x}&y={y}&type=vector&style=0',
+        sub: '0123', tms: true, attr: '© 腾讯地图' },
+      { id: 'tx_sat', label: '腾讯 · 卫星', crs: 'GCJ-02', note: '偏移 300~600m',
+        url: 'https://p{s}.map.gtimg.com/sateTiles/{z}/{xd}/{yd}/{xy}.jpg',
+        sub: '0123', tms: true, urlFn: 'tencent_sat', attr: '© 腾讯地图' },
+      { id: 'osmd', label: 'OSM · 德国镜像', crs: 'WGS84', note: '无偏移',
+        url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+        attr: '© OpenStreetMap contributors' },
+      { id: 'osmfr', label: 'OSM · 法国镜像(HOT)', crs: 'WGS84', note: '无偏移',
+        url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+        attr: '© OpenStreetMap contributors, HOT' },
+    ]
+    const BASEMAP_MAP = Object.fromEntries(BASEMAPS.map(b => [b.id, b]))
+    // 瓦片 URL 加载缓存：同一张瓦片在切换图层/缩放来回时不重复解码，显著减少等待。
+    const TILE_LOAD_CACHE = new Map()
+    function loadTile(url) {
+      const cached = TILE_LOAD_CACHE.get(url)
+      if (cached) return cached
+      const promise = new Promise(resolve => {
+        const img = new Image()
+        const done = ok => resolve(ok)
+        const timer = setTimeout(() => { TILE_LOAD_CACHE.delete(url); done(false) }, 12000)
+        img.onload = () => {
+          clearTimeout(timer)
+          if (typeof img.decode === 'function') img.decode().then(() => resolve(true), () => resolve(true))
+          else done(true)
+        }
+        img.onerror = () => { clearTimeout(timer); TILE_LOAD_CACHE.delete(url); done(false) }
+        img.src = url
+      })
+      TILE_LOAD_CACHE.set(url, promise)
+      if (TILE_LOAD_CACHE.size > 1500) TILE_LOAD_CACHE.delete(TILE_LOAD_CACHE.keys().next().value)
+      return promise
+    }
+
+    /* GCJ-02 / BD-09 换算（WGS-84 为真值基准；境外矩形判定外原样返回）。 */
+    const GCJ_A = 6378245.0
+    const GCJ_EE = 0.00669342162296594323
+    const BD_FACTOR = Math.PI * 3000.0 / 180.0
+    function outOfChina(lat, lon) { return !(lon > 73.66 && lon < 135.05 && lat > 3.86 && lat < 53.55) }
+    function gcjTransformLat(x, y) {
+      let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x))
+      ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0
+      ret += (20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin(y / 3.0 * Math.PI)) * 2.0 / 3.0
+      ret += (160.0 * Math.sin(y / 12.0 * Math.PI) + 320.0 * Math.sin(y * Math.PI / 30.0)) * 2.0 / 3.0
+      return ret
+    }
+    function gcjTransformLon(x, y) {
+      let ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x))
+      ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0
+      ret += (20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin(x / 3.0 * Math.PI)) * 2.0 / 3.0
+      ret += (150.0 * Math.sin(x / 12.0 * Math.PI) + 300.0 * Math.sin(x / 30.0 * Math.PI)) * 2.0 / 3.0
+      return ret
+    }
+    function wgs84ToGcj02(lat, lon) {
+      if (outOfChina(lat, lon)) return [lat, lon]
+      let dLat = gcjTransformLat(lon - 105.0, lat - 35.0)
+      let dLon = gcjTransformLon(lon - 105.0, lat - 35.0)
+      const radLat = lat / 180.0 * Math.PI
+      let magic = Math.sin(radLat)
+      magic = 1 - GCJ_EE * magic * magic
+      const sqrtMagic = Math.sqrt(magic)
+      dLat = (dLat * 180.0) / ((GCJ_A * (1 - GCJ_EE)) / (magic * sqrtMagic) * Math.PI)
+      dLon = (dLon * 180.0) / (GCJ_A / sqrtMagic * Math.cos(radLat) * Math.PI)
+      return [lat + dLat, lon + dLon]
+    }
+    // 4 次迭代反解，往返误差 < 10mm（优于"减固定偏移"的米级近似）。
+    function gcj02ToWgs84(lat, lon) {
+      if (outOfChina(lat, lon)) return [lat, lon]
+      let wLat = lat, wLon = lon
+      for (let i = 0; i < 4; i++) {
+        const g = wgs84ToGcj02(wLat, wLon)
+        wLat += lat - g[0]
+        wLon += lon - g[1]
+      }
+      return [wLat, wLon]
+    }
+    function gcj02ToBd09(lat, lon) {
+      const z = Math.sqrt(lon * lon + lat * lat) + 0.00002 * Math.sin(lat * BD_FACTOR)
+      const theta = Math.atan2(lat, lon) + 0.000003 * Math.cos(lon * BD_FACTOR)
+      return [z * Math.sin(theta) + 0.006, z * Math.cos(theta) + 0.0065]
+    }
+    function bd09ToGcj02(lat, lon) {
+      const x = lon - 0.0065, y = lat - 0.006
+      const z = Math.sqrt(x * x + y * y) - 0.00002 * Math.sin(y * BD_FACTOR)
+      const theta = Math.atan2(y, x) - 0.000003 * Math.cos(x * BD_FACTOR)
+      return [z * Math.sin(theta), z * Math.cos(theta)]
+    }
+    function wgs84ToBd09(lat, lon) {
+      const g = wgs84ToGcj02(lat, lon)
+      return gcj02ToBd09(g[0], g[1])
+    }
+    function bd09ToWgs84(lat, lon) {
+      const g = bd09ToGcj02(lat, lon)
+      return gcj02ToWgs84(g[0], g[1])
+    }
+    function convertCrs(lat, lon, from, to) {
+      if (from === to) return { lat, lon }
+      let w = [lat, lon]
+      if (from === 'GCJ-02') w = gcj02ToWgs84(lat, lon)
+      else if (from === 'BD-09') w = bd09ToWgs84(lat, lon)
+      if (to === 'GCJ-02') { const g = wgs84ToGcj02(w[0], w[1]); return { lat: g[0], lon: g[1] } }
+      if (to === 'BD-09') { const b = wgs84ToBd09(w[0], w[1]); return { lat: b[0], lon: b[1] } }
+      return { lat: w[0], lon: w[1] }
+    }
+    const toDisplay = (lat, lon, crs) => convertCrs(lat, lon, 'WGS84', crs)
+    const fromDisplay = (lat, lon, crs) => convertCrs(lat, lon, crs, 'WGS84')
+    function resolveLayers(baseKey, overlayKey) {
+      const out = []
+      const add = key => {
+        const cfg = BASEMAP_MAP[key]
+        if (!cfg) return
+        if (cfg.group) cfg.group.forEach(add)
+        else if (!out.some(l => l.id === cfg.id)) out.push(cfg)
+      }
+      add(baseKey)
+      if (overlayKey) add(overlayKey)
+      return out
     }
     const MAP_COLORS = { supported: '#4f8a63', uncertain: '#bd8538', rejected: '#8d918b', '候选': '#c9684f', open: '#c9684f' }
     const MAP_PAPER = '#f1ece2'
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
-    function tileUrl(template, z, x, y) {
-      return template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
+    function tileUrl(cfg, z, x, y) {
+      let ux = x, uy = y
+      if (cfg.tms) uy = (2 ** z) - 1 - y
+      const sub = cfg.sub ? cfg.sub[(x + y) % cfg.sub.length] : ''
+      let u = cfg.url.replace(/\{z\}/g, String(z)).replace(/\{x\}/g, String(ux))
+        .replace(/\{y\}/g, String(uy)).replace(/\{s\}/g, sub)
+      if (cfg.urlFn === 'tencent_sat') {
+        u = u.replace(/\{xd\}/g, String(ux >> 4)).replace(/\{yd\}/g, String(uy >> 4))
+          .replace(/\{xy\}/g, ux + '_' + uy)
+      }
+      return u
     }
     function mapProject(lon, lat, z) {
       const n = 256 * (2 ** z)
@@ -813,12 +1031,20 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       const byLat = Math.log2(140 / latSpan), byLon = Math.log2(300 / lonSpan)
       return { lat: (minLat + maxLat) / 2, lon: (minLon + maxLon) / 2, zoom: clamp(Math.floor(Math.min(byLat, byLon)), 1, 13) }
     }
-    function mapTiles(view, size, source, zLayer) {
-      const template = TILE_SOURCES[source].url
+    // 瓦片在显示坐标系中的像素中心：图层坐标系与显示坐标系不同时按瓦片中心换算，
+    // 因此 GCJ-02 注记叠到 WGS84 底图上也能对齐到米级。
+    function tileCenterPx(cfg, tx, ty, z, displayCrs) {
+      if (cfg.crs === displayCrs) return { x: (tx + 0.5) * 256, y: (ty + 0.5) * 256 }
+      const native = mapUnproject((tx + 0.5) * 256, (ty + 0.5) * 256, z)
+      const shown = convertCrs(native.lat, native.lon, cfg.crs, displayCrs)
+      return mapProject(shown.lon, shown.lat, z)
+    }
+    function mapTiles(view, size, cfg, zLayer, displayCrs) {
       const n = 2 ** zLayer
       const center = mapProject(view.lon, view.lat, zLayer)
       const scale = 2 ** (view.zoom - zLayer)
-      const halfW = size.w / (2 * scale) + 1, halfH = size.h / (2 * scale) + 1
+      const margin = cfg.crs === displayCrs ? 1 : 2
+      const halfW = size.w / (2 * scale) + margin, halfH = size.h / (2 * scale) + margin
       const tiles = []
       const minTx = Math.floor((center.x - halfW) / 256), maxTx = Math.floor((center.x + halfW) / 256)
       const minTy = Math.floor((center.y - halfH) / 256), maxTy = Math.floor((center.y + halfH) / 256)
@@ -826,7 +1052,13 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         for (let ty = minTy; ty <= maxTy; ty++) {
           if (ty < 0 || ty >= n) continue
           const wrapped = ((tx % n) + n) % n
-          tiles.push({ tx, ty, url: tileUrl(template, zLayer, wrapped, ty), viewX: size.w / 2 + (tx * 256 - center.x) * scale, viewY: size.h / 2 + (ty * 256 - center.y) * scale, side: 256 * scale + 0.55 })
+          const cp = tileCenterPx(cfg, tx, ty, zLayer, displayCrs)
+          tiles.push({
+            tx, ty, url: tileUrl(cfg, zLayer, wrapped, ty),
+            viewX: size.w / 2 + (cp.x - center.x) * scale - 128 * scale,
+            viewY: size.h / 2 + (cp.y - center.y) * scale - 128 * scale,
+            side: 256 * scale + 0.55,
+          })
         }
       }
       return { z: zLayer, scale, tiles }
@@ -844,6 +1076,11 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       const py = center.y + (clientY - rect.top - size.h / 2)
       const p = mapUnproject(px, py, cam.zoom)
       return { lon: roundGeo(p.lon), lat: roundGeo(p.lat) }
+    }
+    // 屏幕点 → WGS-84（账本、测距、保存与复制统一用真值坐标）。
+    function screenToWgs(clientX, clientY, cam, rect, size, displayCrs) {
+      const p = screenToGeo(clientX, clientY, cam, rect, size)
+      return fromDisplay(p.lat, p.lon, displayCrs)
     }
     function geoDistanceMeters(a, b) {
       const rad = Math.PI / 180
@@ -867,20 +1104,23 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       return { lon: next.lon, lat: next.lat, zoom: nextZoom }
     }
 
-    function fetchMapSnapshot() {
-      return fetch(requestUrl(MAP_ENDPOINT), { credentials: 'same-origin', cache: 'no-store' }).then(async response => {
+    function fetchMapSnapshot(sessionId) {
+      const sid = String(sessionId ?? '').trim()
+      const url = sid ? `${MAP_ENDPOINT}?sessionId=${encodeURIComponent(sid)}` : MAP_ENDPOINT
+      return fetch(requestUrl(url), { credentials: 'same-origin', cache: 'no-store' }).then(async response => {
         const body = await response.json().catch(() => ({}))
         if (!response.ok || body.ok === false) throw new Error(body.error || ('HTTP ' + response.status))
         return body
       })
     }
-    function useMapSnapshot(intervalMs) {
+    function useMapSnapshot(intervalMs, sessionId) {
       const [snapshot, setSnapshot] = useState(null)
       const [error, setError] = useState('')
       const [, setLoading] = useState(true)
       const refresh = useCallback(async () => {
+        if (!sessionId) { setSnapshot(null); setError(''); return null }
         try {
-          const body = await fetchMapSnapshot()
+          const body = await fetchMapSnapshot(sessionId)
           setSnapshot(body)
           setError('')
           return body
@@ -888,8 +1128,9 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
           setError(String(err?.message ?? err))
           return null
         } finally { setLoading(false) }
-      }, [])
+      }, [sessionId])
       useEffect(() => {
+        setSnapshot(null)
         refresh()
         const timer = setInterval(refresh, intervalMs)
         return () => clearInterval(timer)
@@ -897,20 +1138,24 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       return { snapshot, error, refresh }
     }
 
-    function GeoMap({ snapshot, onRefresh }) {
+    function GeoMap({ snapshot, onRefresh, sessionId }) {
       const basePoints = useMemo(() => (snapshot?.current?.hypotheses ?? []).filter(h =>
         typeof h.lat === 'number' && typeof h.lon === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lon),
       ), [snapshot])
       const [overrides, setOverrides] = useState({})
       const points = useMemo(() => basePoints.map(p => overrides[p.id] ? { ...p, lat: overrides[p.id].lat, lon: overrides[p.id].lon, _pending: true } : p), [basePoints, overrides])
       // 仅“案件或候选集合”变化时自动适配视野；轮询/拖动修正单个坐标不重置用户的缩放和选中。
-      const fitKey = (snapshot?.current?.id ?? '') + '|' + basePoints.map(p => p.id).join(',')
-      const [view, setView] = useState(() => fitMapView(points))
-      const [source, setSource] = useState('street')
+      const fitKey = String(sessionId ?? '') + '|' + (snapshot?.current?.id ?? '') + '|' + basePoints.map(p => p.id).join(',')
+      const [baseKey, setBaseKey] = useState('esri_str')
+      const [overlayKey, setOverlayKey] = useState('')
+      const displayCrs = BASEMAP_MAP[baseKey]?.crs === 'GCJ-02' ? 'GCJ-02' : 'WGS84'
+      const crsRef = useRef(displayCrs)
+      const displayPoints = useMemo(() => points.map(p => ({ ...p, ...toDisplay(p.lat, p.lon, displayCrs) })), [points, displayCrs])
+      const [view, setView] = useState(() => fitMapView(displayPoints))
       const [selected, setSelected] = useState(null)
       const [size, setSize] = useState({ w: 360, h: 420 })
       const [dragging, setDragging] = useState(false)
-      const [settled, setSettled] = useState(null)
+      const [settledMap, setSettledMap] = useState({})
       const [measure, setMeasure] = useState(null)
       const [saveError, setSaveError] = useState('')
       const [savingId, setSavingId] = useState(null)
@@ -925,13 +1170,13 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       const fitted = useRef('')
       const camRef = useRef(view)
       const animRef = useRef(null)
-      const pointsRef = useRef(points)
+      const pointsRef = useRef(displayPoints)
       const basePointsRef = useRef(basePoints)
       const snapshotRef = useRef(snapshot)
       const sizeRef = useRef(size)
       const [ruler, setRuler] = useState(false)
       const onRefreshRef = useRef(onRefresh)
-      pointsRef.current = points
+      pointsRef.current = displayPoints
       basePointsRef.current = basePoints
       snapshotRef.current = snapshot
       sizeRef.current = size
@@ -955,11 +1200,23 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         setDragging(false)
         setOverrides({})
         setSaveError('')
-        const next = fitMapView(basePoints)
+        const next = fitMapView(displayPoints)
         camRef.current = next
         setView(next)
         setSelected(null)
       }, [fitKey])
+      // 换底图坐标系时，把当前视野中心从旧显示坐标系精确换算到新显示坐标系，
+      // 保证同一地理点位仍居中（GCJ↔WGS 迭代反解，往返误差 < 10mm）。
+      useEffect(() => {
+        const prev = crsRef.current
+        if (prev === displayCrs) return
+        crsRef.current = displayCrs
+        const w = fromDisplay(camRef.current.lat, camRef.current.lon, prev)
+        const shown = toDisplay(w.lat, w.lon, displayCrs)
+        const next = { lon: shown.lon, lat: shown.lat, zoom: camRef.current.zoom }
+        camRef.current = next
+        setView(next)
+      }, [displayCrs])
       // 保存成功且新快照已带服务器坐标后，撤掉本地乐观覆盖，避免界面短暂回跳。
       useEffect(() => {
         setOverrides(prev => {
@@ -987,36 +1244,40 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       // 瓦片只用整数层；连续的小数缩放由 GPU transform 完成，不触发 React 逐帧重绘。
       const zInt = clamp(Math.round(zoom), 1, 18)
       const zLow = Math.min(zInt, 2)
-      const currentLayer = useMemo(
-        () => mapTiles({ ...view, zoom }, size, source, zInt),
-        [view.lon, view.lat, zoom, size.w, size.h, source, zInt],
-      )
-      const layerKey = source + '|' + zInt + '|' + currentLayer.tiles.map(t => t.tx + ',' + t.ty).join(';')
-      // 正在换层/平移补瓦时，旧层可能覆盖不全：缩略层只在这段过渡期垫底，新层稳定后立即撤掉。
-      const lowLayer = useMemo(
-        () => (zLow !== zInt && (!settled || settled.source !== source || settled.key !== layerKey) ? mapTiles({ ...view, zoom }, size, source, zLow) : null),
-        [view.lon, view.lat, zoom, size.w, size.h, source, zLow, zInt, settled, layerKey],
-      )
-      // 新层级完全加载前，保留上一张已加载的地图层作为替身；仅在冷启动/换图源时加载最粗的世界缩略图。
+      const activeKeys = useMemo(() => resolveLayers(baseKey, overlayKey).map(l => l.id), [baseKey, overlayKey])
+      const activeLayers = useMemo(() => activeKeys.map(id => BASEMAP_MAP[id]), [activeKeys])
+      const buildSpec = (cfg, zLayer) => {
+        const layer = mapTiles({ ...view, zoom }, size, cfg, zLayer, displayCrs)
+        return {
+          cfg, z: zLayer, tiles: layer.tiles,
+          key: cfg.id + '|' + zLayer + '|' + layer.tiles.map(t => t.tx + ',' + t.ty).join(';'),
+        }
+      }
+      const layerSpecs = useMemo(() => activeLayers.map(cfg => buildSpec(cfg, zInt)),
+        [view.lon, view.lat, zoom, size.w, size.h, activeKeys, zInt, displayCrs])
+      const lowSpecs = useMemo(() => zLow === zInt ? [] : activeLayers.map(cfg => buildSpec(cfg, zLow)),
+        [view.lon, view.lat, zoom, size.w, size.h, activeKeys, zLow, zInt, displayCrs])
+      const specsRef = useRef(layerSpecs)
+      specsRef.current = layerSpecs
+      const layerKeys = layerSpecs.map(s => s.key).join('|')
+      // 新层级完全加载前保留上一张已加载的地图层；同一瓦片 URL 走缓存避免重复解码。
       useEffect(() => {
         let cancelled = false
-        const urls = currentLayer.tiles.map(t => t.url)
+        const specs = specsRef.current
+        const urls = [...new Set(specs.flatMap(s => s.tiles.map(t => t.url)))]
         if (!urls.length) return undefined
-        Promise.all(urls.map(url => new Promise(resolve => {
-          const img = new Image()
-          img.onload = () => {
-            // 等解码完成后再撤掉旧层，避免新瓦片"已加载但还没画出来"的瞬间空白。
-            if (typeof img.decode === 'function') img.decode().then(() => resolve(true), () => resolve(true))
-            else resolve(true)
-          }
-          img.onerror = () => resolve(false)
-          img.src = url
-        }))).then(results => {
+        Promise.all(urls.map(loadTile)).then(results => {
           if (cancelled || !results.every(Boolean)) return
-          setSettled({ key: layerKey, source, z: zInt, tiles: currentLayer.tiles })
+          setSettledMap(prev => {
+            const next = {}
+            for (const s of specs) next[s.cfg.id] = s
+            for (const [k, v] of Object.entries(prev)) if (!(k in next)) next[k] = v
+            const entries = Object.entries(next)
+            return Object.fromEntries(entries.length > 16 ? entries.slice(entries.length - 16) : entries)
+          })
         })
         return () => { cancelled = true }
-      }, [layerKey])
+      }, [layerKeys])
       // React 已把最终视角的瓦片/图钉提交到 DOM 后、浏览器绘制前，才把临时 GPU transform 归零。
       // 不能在 tick 里先归零：那样 setView 尚未提交时会闪回旧视角一帧。
       useLayoutEffect(() => {
@@ -1030,7 +1291,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         if (!m || !refs.line) return
         const c = mapProject(cam.lon, cam.lat, cam.zoom)
         const project = p => {
-          const pos = mapProject(p.lon, p.lat, cam.zoom)
+          const d = toDisplay(p.lat, p.lon, displayCrs)
+          const pos = mapProject(d.lon, d.lat, cam.zoom)
           return [size.w / 2 + pos.x - c.x, size.h / 2 + pos.y - c.y]
         }
         const [ax, ay] = project(m.a), [bx, by] = project(m.b)
@@ -1131,10 +1393,11 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         setSavingId(id)
         setSaveError('')
         try {
-          const response = await fetch(requestUrl(MAP_ENDPOINT), {
+          const sid = String(sessionId ?? '').trim()
+          const response = await fetch(requestUrl(sid ? `${MAP_ENDPOINT}?sessionId=${encodeURIComponent(sid)}` : MAP_ENDPOINT), {
             method: 'POST', credentials: 'same-origin', cache: 'no-store',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ action: 'move_hypothesis', caseId, hypothesisId: id, lat: target.lat, lon: target.lon }),
+            body: JSON.stringify({ action: 'move_hypothesis', caseId, hypothesisId: id, lat: target.lat, lon: target.lon, sessionId: sid }),
           })
           const body = await response.json().catch(() => ({}))
           if (!response.ok || body.ok === false) throw new Error(body.error || ('HTTP ' + response.status))
@@ -1195,8 +1458,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         }
         savePin(d.id, target, d.previous)
       }
-      const paintLayer = (layer, kind) => layer.tiles.map(t => h('img', {
-        key: kind + ':' + layer.z + ':' + t.tx + ':' + t.ty + ':' + source,
+      const paintLayer = (spec, kind) => spec.tiles.map(t => h('img', {
+        key: kind + ':' + spec.key + ':' + t.tx + ':' + t.ty,
         src: t.url, alt: '', draggable: false, decoding: 'async',
         style: {
           position: 'absolute', left: t.viewX, top: t.viewY, width: t.side, height: t.side,
@@ -1204,31 +1467,44 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         },
       }))
       // zoom 变化后旧层按当前中心/比例静态重投影作为占位，新层加载完再替换。
-      const paintSettled = layer => {
-        const center = mapProject(view.lon, view.lat, layer.z)
-        const s = 2 ** (zoom - layer.z)
+      const paintSettled = spec => {
+        const center = mapProject(view.lon, view.lat, spec.z)
+        const s = 2 ** (zoom - spec.z)
         const side = 256 * s + 0.55
-        return layer.tiles.map(t => h('img', {
-          key: 'settled:' + layer.key + ':' + t.tx + ':' + t.ty,
+        return spec.tiles.map(t => {
+          const cp = tileCenterPx(spec.cfg, t.tx, t.ty, spec.z, displayCrs)
+          return h('img', {
+            key: 'settled:' + spec.cfg.id + ':' + spec.z + ':' + t.tx + ':' + t.ty,
           src: t.url, alt: '', draggable: false, decoding: 'async',
           style: {
-            position: 'absolute', left: size.w / 2 + (t.tx * 256 - center.x) * s, top: size.h / 2 + (t.ty * 256 - center.y) * s,
+            position: 'absolute', left: size.w / 2 + (cp.x - center.x) * s - 128 * s,
+            top: size.h / 2 + (cp.y - center.y) * s - 128 * s,
             width: side, height: side, pointerEvents: 'none', userSelect: 'none', imageRendering: 'auto',
           },
-        }))
+          })
+        })
       }
       const activeCenter = mapProject(view.lon, view.lat, zoom)
       const selectedPoint = points.find(p => p.id === selected) ?? null
+      const selectedCoords = selectedPoint ? {
+        wgs: selectedPoint.lat.toFixed(5) + ', ' + selectedPoint.lon.toFixed(5),
+        gcj: wgs84ToGcj02(selectedPoint.lat, selectedPoint.lon).map(v => v.toFixed(5)).join(', '),
+        bd: wgs84ToBd09(selectedPoint.lat, selectedPoint.lon).map(v => v.toFixed(5)).join(', '),
+      } : null
       const projectScreen = p => {
-        const pos = mapProject(p.lon, p.lat, view.zoom)
+        const d = toDisplay(p.lat, p.lon, displayCrs)
+        const pos = mapProject(d.lon, d.lat, view.zoom)
         return [size.w / 2 + pos.x - activeCenter.x, size.h / 2 + pos.y - activeCenter.y]
       }
       const measureA = measure ? projectScreen(measure.a) : null
       const measureB = measure ? projectScreen(measure.b) : null
       const measureText = measure ? formatDistance(geoDistanceMeters(measure.a, measure.b)) : ''
       const copyCoords = () => {
-        if (!selectedPoint || !navigator.clipboard?.writeText) return
-        navigator.clipboard.writeText(selectedPoint.lat.toFixed(5) + ', ' + selectedPoint.lon.toFixed(5)).then(() => {
+        if (!selectedCoords || !navigator.clipboard?.writeText) return
+        const text = 'WGS-84: ' + selectedCoords.wgs +
+          '\nGCJ-02（高德/腾讯）: ' + selectedCoords.gcj +
+          '\nBD-09（百度）: ' + selectedCoords.bd
+        navigator.clipboard.writeText(text).then(() => {
           setCopied(selectedPoint.id)
           setTimeout(() => setCopied(''), 1200)
         }).catch(() => {})
@@ -1242,6 +1518,7 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         border: '1px solid rgba(70,62,48,.18)', background: '#f7f2e8', color: '#4d4538',
         borderRadius: 6, padding: '4px 8px', cursor: 'pointer', fontSize: 11, fontWeight: 550,
       }
+      const attribution = [...new Set(activeLayers.map(l => l.attr).filter(Boolean))].join(' · ') + ' · 显示 ' + displayCrs
       return h('div', {
         ref: hostRef,
         style: {
@@ -1251,13 +1528,13 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
           WebkitUserSelect: 'none', fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
         },
         onPointerDown: event => {
-          if (event.button !== 0 || event.target?.closest?.('button')) return
+          if (event.button !== 0 || event.target?.closest?.('button, select, input')) return
           if (stopZoom()) setView(camRef.current)
           try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
           if (event.shiftKey || ruler) {
             const rect = hostRef.current?.getBoundingClientRect()
             if (!rect) return
-            const anchor = screenToGeo(event.clientX, event.clientY, camRef.current, rect, size)
+            const anchor = screenToWgs(event.clientX, event.clientY, camRef.current, rect, size, displayCrs)
             drag.current = { mode: 'measure', anchor, prev: measureRef.current }
             setMeasure({ a: anchor, b: anchor })
           } else {
@@ -1279,14 +1556,14 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
           const rect = hostRef.current?.getBoundingClientRect()
           if (!rect) return
           if (d.mode === 'measure') {
-            const b = screenToGeo(event.clientX, event.clientY, camRef.current, rect, size)
+            const b = screenToWgs(event.clientX, event.clientY, camRef.current, rect, size, displayCrs)
             setMeasure({ a: d.anchor, b })
             return
           }
           if (d.mode === 'pin') {
             if (!d.moved && Math.hypot(event.clientX - d.x, event.clientY - d.y) < 3) return
             d.moved = true
-            const target = screenToGeo(event.clientX, event.clientY, camRef.current, rect, size)
+            const target = screenToWgs(event.clientX, event.clientY, camRef.current, rect, size, displayCrs)
             d.target = target
             setOverrides(prev => ({ ...prev, [d.id]: target }))
           }
@@ -1315,9 +1592,15 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             transformOrigin: '0 0', willChange: 'transform', pointerEvents: 'none',
           },
         },
-          ...(lowLayer ? paintLayer(lowLayer, 'low') : []),
-          ...(settled && settled.source === source && settled.key !== layerKey ? paintSettled(settled) : []),
-          ...paintLayer(currentLayer, 'live'),
+          ...layerSpecs.flatMap(spec => {
+            const low = lowSpecs.find(l => l.cfg.id === spec.cfg.id)
+            const st = settledMap[spec.cfg.id]
+            return [
+              ...(low && (!st || st.key !== spec.key) ? paintLayer(low, 'low') : []),
+              ...(st && st.key !== spec.key ? paintSettled(st) : []),
+              ...paintLayer(spec, 'live'),
+            ]
+          }),
         ),
         measure ? h('svg', {
           width: size.w, height: size.h, viewBox: '0 0 ' + size.w + ' ' + size.h,
@@ -1341,7 +1624,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
           },
         }, '直线 ' + measureText) : null,
         ...points.map((p, index) => {
-          const pos = mapProject(p.lon, p.lat, zoom)
+          const dp = displayPoints[index]
+          const pos = mapProject(dp.lon, dp.lat, zoom)
           const sx = size.w / 2 + pos.x - activeCenter.x, sy = size.h / 2 + pos.y - activeCenter.y
           const color = MAP_COLORS[p.status] || MAP_COLORS['候选']
           const isSelected = p.id === selected
@@ -1381,8 +1665,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             type: 'button', style: { ...ctrl, fontSize: 15 }, title: '适配全部候选', 'aria-label': '适配全部候选',
             onClick: () => {
               stopZoom()
-              if (points.length) {
-                const next = fitMapView(points)
+              if (displayPoints.length) {
+                const next = fitMapView(displayPoints)
                 fitted.current = fitKey
                 camRef.current = next
                 setView(next)
@@ -1398,18 +1682,34 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
         ),
         h('div', {
           style: {
-            position: 'absolute', left: 10, top: 10, display: 'flex', gap: 2, padding: 2, borderRadius: 8,
-            background: 'rgba(253,251,247,.88)', border: '1px solid rgba(70,62,48,.12)',
+            position: 'absolute', left: 10, top: 10, zIndex: 9, display: 'flex', alignItems: 'center', gap: 2,
+            padding: '2px 3px 2px 4px', borderRadius: 8,
+            background: 'rgba(253,251,247,.92)', border: '1px solid rgba(70,62,48,.12)',
             boxShadow: '0 1px 2px rgba(45,38,25,.12)',
           },
-        }, ...Object.entries(TILE_SOURCES).map(([key, item]) => h('button', {
-          key, type: 'button', onClick: () => setSource(key),
-          style: {
-            border: 0, height: 26, padding: '0 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 500,
-            color: source === key ? '#fffaf2' : '#6a6255', background: source === key ? '#5c5345' : 'transparent',
-            transition: 'background .16s ease, color .16s ease',
-          },
-        }, item.label))),
+          onPointerDown: event => event.stopPropagation(),
+          onWheel: event => event.stopPropagation(),
+        },
+          h('select', {
+            value: baseKey, onChange: event => setBaseKey(event.target.value),
+            'aria-label': '选择底图图层', title: '选择底图图层（免 Key），切换时按坐标系精确纠偏',
+            style: {
+              height: 26, width: 194, maxWidth: 'calc(100% - 58px)', border: 0, outline: 'none',
+              background: 'transparent', color: '#4d4538', fontSize: 11, cursor: 'pointer',
+              fontFamily: 'inherit', padding: 0,
+            },
+          }, ...BASEMAPS.map(item => h('option', {
+            key: item.id, value: item.id,
+          }, item.label + '（' + item.note + '）'))),
+          h('button', {
+            type: 'button', title: '叠加/关闭高德影像注记（GCJ-02 纠偏）', 'aria-pressed': !!overlayKey,
+            onClick: () => setOverlayKey(value => value ? '' : 'amap_lbl'),
+            style: {
+              border: 0, height: 26, padding: '0 6px', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 550,
+              color: overlayKey ? '#fffaf2' : '#6a6255', background: overlayKey ? '#5c5345' : 'transparent',
+            },
+          }, '注记'),
+        ),
         saveError ? h('div', {
           title: '点击关闭', onClick: () => setSaveError(''),
           style: {
@@ -1449,8 +1749,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
               style: { border: 0, background: 'transparent', color: '#7c7364', cursor: 'pointer', fontSize: 18, lineHeight: '18px', padding: '0 2px' },
             }, '×'),
           ),
-          h('div', { style: { marginTop: 7, fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', fontSize: 11, color: '#4e463a', wordBreak: 'break-all' } },
-            selectedPoint.lat.toFixed(5) + ', ' + selectedPoint.lon.toFixed(5)),
+          h('div', { style: { marginTop: 7, fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', fontSize: 11, color: '#4e463a', lineHeight: 1.6, wordBreak: 'break-all', whiteSpace: 'pre-line' } },
+            'WGS-84: ' + selectedCoords.wgs + '\nGCJ-02: ' + selectedCoords.gcj + '\nBD-09: ' + selectedCoords.bd),
           selectedPoint.note ? h('div', { style: { marginTop: 6, lineHeight: 1.55, color: '#514a3f', wordBreak: 'break-word' } }, selectedPoint.note) : null,
           h('div', { style: { marginTop: 7, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 11 } },
             h('span', { style: { color: '#3f7651', fontWeight: 650 } }, '支持 ' + selectedPoint.supports),
@@ -1467,7 +1767,8 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
               type: 'button', style: cardBtn,
               onClick: () => {
                 stopZoom()
-                const next = { lon: selectedPoint.lon, lat: selectedPoint.lat, zoom: Math.max(camRef.current.zoom, 15) }
+                const shown = toDisplay(selectedPoint.lat, selectedPoint.lon, displayCrs)
+                const next = { lon: shown.lon, lat: shown.lat, zoom: Math.max(camRef.current.zoom, 15) }
                 camRef.current = next
                 setView(next)
               },
@@ -1479,16 +1780,17 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             position: 'absolute', left: 6, bottom: 4, padding: '0 4px', borderRadius: 3, pointerEvents: 'none',
             fontSize: 9, lineHeight: '13px', color: 'rgba(58,52,43,.62)', background: 'rgba(250,247,240,.72)',
           },
-        }, '© Esri'),
+        }, attribution + (overlayKey && BASEMAP_MAP[overlayKey] && BASEMAP_MAP[overlayKey].crs !== displayCrs ? ' · 注记按 GCJ-02 纠偏叠加' : '')),
       )
     }
 
     // 右侧栏只渲染地图本身：不显示标题、结论、图例、说明或选中文本。
-    function MapSidebar() {
-      const state = useMapSnapshot(3000)
+    function MapSidebar({ ctx }) {
+      const sessionId = activeSessionId(ctx)
+      const state = useMapSnapshot(3000, sessionId)
       return h('div', {
         style: { height: '100%', width: '100%', display: 'flex', overflow: 'hidden', background: MAP_PAPER },
-      }, h(GeoMap, { snapshot: state.snapshot, onRefresh: state.refresh }))
+      }, h(GeoMap, { snapshot: state.snapshot, onRefresh: state.refresh, sessionId }))
     }
 
     function apply(ctx) {
@@ -1497,16 +1799,16 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
       const back = () => {
         try { ctx.get('layout')?.selectPanel(null) } catch {}
       }
-      slots.inject('sidebar.panellist', () =>
-        slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 12, label: '图寻设置' }, PanelIcon),
-      )
-      slots.inject('main', () =>
-        slots.register({ name: 'main', key: PANEL_ID }, () => h(SimpleConfigPage, { onBack: back })),
-      )
+      slots.inject('sidebar.panellist', () => {
+        return slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 12, label: '图寻设置' }, PanelIcon)
+      })
+      slots.inject('main', () => {
+        return slots.register({ name: 'main', key: PANEL_ID }, () => h(SimpleConfigPage, { onBack: back }))
+      })
       // 右侧栏第一个 Tab：在右栏默认引导页中提供「图寻地点图」入口，可停靠并自动刷新。
       const tabs = ctx.get ? ctx.get('sidebarRightTabs') : undefined
       if (tabs?.register) {
-        const registerTab = () => tabs.register({
+        const disposeTab = tabs.register({
           id: MAP_TAB_ID,
           kind: MAP_KIND,
           title: () => '图寻地点图',
@@ -1519,12 +1821,14 @@ const { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } = R
             description: () => '把证据账本里的候选地点按坐标打在地图上，随定位更新',
           }],
         })
-        if (typeof ctx.effect === 'function') ctx.effect(registerTab, 'tuxun-map.tab')
-        else registerTab()
-        slots.inject('sidebar.right.pane.tab', () =>
-          slots.register({ name: 'sidebar.right.pane.tab', key: MAP_TAB_ID }, MapSidebar),
-        )
+        return () => { try { disposeTab?.() } catch {} }
       }
+      // 正文查看器必须常驻注册：已停靠/已持久化的「图寻地点图」标签在会话预设
+      // 投影暂不可读或被组合预设覆盖时，仍要有正文可渲染；数据本身仍按
+      // activeSessionId(ctx) 逐会话隔离，不跨会话泄漏。
+      slots.inject('sidebar.right.pane.tab', () => {
+        return slots.register({ name: 'sidebar.right.pane.tab', key: MAP_TAB_ID }, () => h(MapSidebar, { ctx }))
+      })
     }
 
     exports.apply = apply

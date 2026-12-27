@@ -33,8 +33,10 @@ function projectCase(c) {
   }
 }
 
-export async function getMapSnapshot() {
-  const { cases, active } = await getLedger()
+export async function getMapSnapshot({ sessionId } = {}) {
+  const key = String(sessionId ?? '').trim()
+  if (!key) return { ok: true, activeCaseId: null, current: null, cases: [] }
+  const { cases, active } = await getLedger({ sessionId: key })
   const chosen = active ?? [...cases].reverse().find(c => c.hypotheses?.some(h => Number.isFinite(h.lat)))
     ?? [...cases].reverse()[0] ?? null
   const projected = chosen ? projectCase(chosen) : null
@@ -59,21 +61,30 @@ async function readJsonBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw Object.assign(new Error('请求体不是有效 JSON'), { statusCode: 400 }) }
 }
 
-async function handleMapRequest(req, res) {
+async function handleMapRequest(req, res, sessions) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     res.writeHead(405, { 'content-type': 'application/json; charset=utf-8', allow: 'GET, POST' })
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }))
     return
   }
   try {
+    const url = new URL(req.url || MAP_PATH, 'http://localhost')
+    const sessionId = String(url.searchParams.get('sessionId') ?? '').trim()
+    if (!sessionId && req.method === 'GET') throw Object.assign(new Error('缺少 sessionId'), { statusCode: 400 })
+    let effectiveSessionId = sessionId
     if (req.method === 'POST') {
       const type = String(req.headers?.['content-type'] ?? '').toLowerCase()
       if (!type.includes('application/json')) throw Object.assign(new Error('POST 需要 application/json'), { statusCode: 415 })
       const payload = await readJsonBody(req)
       if (payload?.action !== 'move_hypothesis') throw Object.assign(new Error('仅支持 action=move_hypothesis'), { statusCode: 400 })
-      await moveHypothesis({ caseId: payload.caseId, hypothesisId: payload.hypothesisId, lat: payload.lat, lon: payload.lon })
+      effectiveSessionId = String(payload.sessionId ?? sessionId ?? '').trim()
+      if (!effectiveSessionId) throw Object.assign(new Error('缺少 sessionId'), { statusCode: 400 })
+      await moveHypothesis({
+        caseId: payload.caseId, hypothesisId: payload.hypothesisId,
+        lat: payload.lat, lon: payload.lon, sessionId: effectiveSessionId,
+      })
     }
-    const body = Buffer.from(JSON.stringify(await getMapSnapshot()), 'utf8')
+    const body = Buffer.from(JSON.stringify(await getMapSnapshot({ sessionId: effectiveSessionId })), 'utf8')
     res.writeHead(200, {
       'content-type': 'application/json; charset=utf-8',
       'content-length': body.length,
@@ -90,5 +101,7 @@ async function handleMapRequest(req, res) {
 
 /** 挂到 Host WebServer（沿用 DSH Web GUI 自身鉴权）。 */
 export function registerMapRoute(ctx) {
-  return ctx.webServer.register({ kind: 'exact', path: MAP_PATH, handler: handleMapRequest })
+  let sessions = null
+  try { sessions = ctx.get?.('sessions') ?? null } catch { /* 无会话服务时只做 sessionId 隔离 */ }
+  return ctx.webServer.register({ kind: 'exact', path: MAP_PATH, handler: (req, res) => handleMapRequest(req, res, sessions) })
 }

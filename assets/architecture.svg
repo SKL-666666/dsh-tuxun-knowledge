@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="插件四层架构图">
+  <defs><pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94a3b8" stroke-opacity="0.07"/></pattern>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker></defs>
+  <rect width="1200" height="520" fill="#0f172a"/><rect width="1200" height="520" fill="url(#g)"/>
+  <g font-family="Microsoft YaHei,PingFang SC,system-ui,sans-serif">
+    <text x="40" y="42" fill="#f8fafc" font-size="22" font-weight="700">系统架构 · 四层解耦</text>
+    <text x="40" y="66" fill="#94a3b8" font-size="13">Host 端模块与浏览器端模块分离；数据全部落在本机，地理服务免 Key 即可运行</text>
+    <!-- Layer 1 -->
+    <rect x="40" y="92" width="1120" height="86" rx="12" fill="#172554" stroke="#3b82f6" stroke-opacity="0.5"/>
+    <text x="60" y="118" fill="#93c5fd" font-size="14" font-weight="700">① 交互与推理层</text>
+    <g font-size="13">
+      <rect x="60" y="130" width="230" height="34" rx="7" fill="#1e3a8a"/><text x="175" y="152" text-anchor="middle" fill="#e0f2fe">cordis.patch.yml · 图寻模式预设</text>
+      <rect x="304" y="130" width="210" height="34" rx="7" fill="#1e3a8a"/><text x="409" y="152" text-anchor="middle" fill="#e0f2fe">client.js · 参数设置 + 地点图</text>
+      <rect x="528" y="130" width="210" height="34" rx="7" fill="#1e3a8a"/><text x="633" y="152" text-anchor="middle" fill="#e0f2fe">src/commands.js · /tuxun</text>
+      <rect x="752" y="130" width="388" height="34" rx="7" fill="#1e3a8a"/><text x="946" y="152" text-anchor="middle" fill="#e0f2fe">F1–F5 反错案 · S0–S5 六阶段 · W1–W32 思维链 · 64 启发</text>
+    </g>
+    <!-- Layer 2 -->
+    <rect x="40" y="202" width="1120" height="116" rx="12" fill="#0c2b3a" stroke="#06b6d4" stroke-opacity="0.5"/>
+    <text x="60" y="228" fill="#67e8f9" font-size="14" font-weight="700">② 19 个图寻工具（src/index.js 注册）</text>
+    <g font-size="12">
+      <rect x="60" y="240" width="252" height="62" rx="7" fill="#164e63"/><text x="76" y="261" fill="#cffafe" font-weight="600">知识检索</text><text x="76" y="283" fill="#a5f3fc">kb_search · kb_read · kb_catalog</text>
+      <rect x="324" y="240" width="252" height="62" rx="7" fill="#164e63"/><text x="340" y="261" fill="#cffafe" font-weight="600">账本与配额</text><text x="340" y="283" fill="#a5f3fc">ledger · quota · enum</text>
+      <rect x="588" y="240" width="252" height="62" rx="7" fill="#164e63"/><text x="604" y="261" fill="#cffafe" font-weight="600">视觉与计划</text><text x="604" y="283" fill="#a5f3fc">image_view · visual_aid · cue_atlas · plan</text>
+      <rect x="852" y="240" width="288" height="62" rx="7" fill="#164e63"/><text x="868" y="261" fill="#cffafe" font-weight="600">地理实测与反查</text><text x="868" y="283" fill="#a5f3fc">geocode · roads · terrain · satellite</text><text x="868" y="298" fill="#a5f3fc">streetview · landmarks · measure · geo_cache · reverse_image</text>
+    </g>
+    <!-- Layer 3 -->
+    <rect x="40" y="342" width="1120" height="76" rx="12" fill="#2e1a47" stroke="#a78bfa" stroke-opacity="0.5"/>
+    <text x="60" y="368" fill="#ddd6fe" font-size="14" font-weight="700">③ 本地状态与知识资产（data/ · .work/）</text>
+    <g font-size="13" fill="#ede9fe">
+      <text x="60" y="396">knowledge.json 6.9 MB · cue-atlas.json 2.4 MB · catalog.json · fuzzy-aliases.json</text>
+      <text x="650" y="396">quota-policy.json · 证据账本 · 地理快照 · 只读 map 路由</text>
+    </g>
+    <!-- Layer 4 -->
+    <rect x="40" y="442" width="1120" height="60" rx="12" fill="#3b2411" stroke="#f59e0b" stroke-opacity="0.5"/>
+    <text x="60" y="468" fill="#fde68a" font-size="14" font-weight="700">④ 外部数据源（可离线降级）</text>
+    <text x="60" y="490" fill="#fef3c7" font-size="12">Nominatim / OSM Overpass / Open-Meteo 地形 / Esri 卫星 / KartaView 街景 / Wikimedia / 百度识图（可选） · 显式停用与上游限流生效</text>
+    <g stroke="#64748b" stroke-width="1.6" marker-end="url(#ar)">
+      <line x1="600" y1="178" x2="600" y2="200"/><line x1="600" y1="318" x2="600" y2="340"/><line x1="600" y1="418" x2="600" y2="440"/>
+    </g>
+  </g>
+</svg>

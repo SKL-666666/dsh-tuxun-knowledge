@@ -27,11 +27,15 @@ try {
   const defaults = validatePolicyDocument(oldPolicy)
   assert.equal(defaults.toolCallLimit, 0, '旧策略缺 toolCallLimit 时默认 0=不设次数上限，避免固定门槛打断推理')
   assert.equal(defaults.customPrompt, '', '旧策略缺 customPrompt 时默认空')
+  assert.equal(defaults.estimateCaptureTime, true, '旧策略缺 estimateCaptureTime 时默认开启拍摄时间推算')
+  assert.equal(defaults.precisionLevel, 'precise', '旧策略缺 precisionLevel 时默认精确档')
   for (const bad of [-1, 501, 1.5, 'many']) {
     assert.throws(() => validatePolicyDocument({ ...original, toolCallLimit: bad }), /toolCallLimit/)
   }
   assert.throws(() => validatePolicyDocument({ ...original, customPrompt: 42 }), /customPrompt/)
   assert.throws(() => validatePolicyDocument({ ...original, customPrompt: '字'.repeat(4001) }), /customPrompt/)
+  assert.throws(() => validatePolicyDocument({ ...original, estimateCaptureTime: 'yes' }), /estimateCaptureTime/)
+  assert.throws(() => validatePolicyDocument({ ...original, precisionLevel: 'ultra' }), /precisionLevel/)
 
   // 2) 原子保存并从策略文件动态读取补充提示词
   const saved = await savePolicyDocument({
@@ -39,6 +43,8 @@ try {
   })
   assert.equal(saved.toolCallLimit, 3)
   assert.equal(saved.customPrompt, '优先读路牌文字；结论先给。')
+  assert.equal(saved.estimateCaptureTime, true)
+  assert.equal(saved.precisionLevel, 'precise')
   assert.equal((await readPolicyDocument()).toolCallLimit, 3)
   assert.equal(readSupplementPrompt(), '优先读路牌文字；结论先给。')
 
@@ -49,6 +55,18 @@ try {
   assert.equal((await getQuotaStatus()).imagesUsed, 0, '开案前检查不应创建图片任务')
   const started = await startImage({ title: '每题预算自检' })
   assert.equal(started.allowed, true)
+  const statusNow = await getQuotaStatus()
+  assert.equal(statusNow.estimateCaptureTime, true)
+  assert.equal(statusNow.precisionLevel, 'precise')
+  assert.match(formatTimeNotice(statusNow.timeBudget), /拍摄时间推算=开启/)
+  assert.match(formatTimeNotice(statusNow.timeBudget), /精确级别=精确/)
+  await savePolicyDocument({ ...original, estimateCaptureTime: false, precisionLevel: 'extreme' })
+  const toggled = await getQuotaStatus()
+  assert.equal(toggled.estimateCaptureTime, false)
+  assert.equal(toggled.precisionLevel, 'extreme')
+  assert.match(formatTimeNotice(toggled.timeBudget), /拍摄时间推算=关闭/)
+  assert.match(formatTimeNotice(toggled.timeBudget), /精确级别=极精/)
+  await savePolicyDocument({ ...original, toolCallLimit: 3, customPrompt: '  优先读路牌文字；结论先给。  ' })
   for (let i = 1; i <= 3; i++) {
     const counted = await checkToolCallBudget({ toolName: 'ordinary_external_tool' })
     assert.equal(counted.allowed, true)
@@ -145,6 +163,8 @@ try {
     ok: true,
     tools: tools.length,
     defaultToolCallLimit: defaults.toolCallLimit,
+    captureTimeToggle: true,
+    precisionLevelOptions: true,
     countedUpToLimit: exceeded.used,
     exemptBookkeeping: true,
     timeGateBlocksTools: false,

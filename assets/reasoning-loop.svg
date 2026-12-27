@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430" role="img" aria-label="六阶段推理与防错闭环">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#38bdf8"/></marker>
+  <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f59e0b"/></marker></defs>
+  <rect width="1200" height="430" fill="#0f172a"/>
+  <g font-family="Microsoft YaHei,PingFang SC,system-ui,sans-serif">
+    <text x="40" y="40" fill="#f8fafc" font-size="22" font-weight="700">推理闭环 · 从原图到可反证答案</text>
+    <text x="40" y="64" fill="#94a3b8" font-size="13">六阶段读图建档 + 定向排他链；每次失败都回看原图重开假设，不单线锚定</text>
+    <g>
+      <rect x="40" y="96" width="170" height="84" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="125" y="126" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="700">S0 看图建档</text><text x="125" y="150" text-anchor="middle" fill="#cbd5e1" font-size="12">原图/裁片/增强</text><text x="125" y="168" text-anchor="middle" fill="#cbd5e1" font-size="12">记 impression 不急定论</text>
+      <rect x="238" y="96" width="170" height="84" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="323" y="126" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="700">S1 独立取证</text><text x="323" y="150" text-anchor="middle" fill="#cbd5e1" font-size="12">文字/路网/天体/植被</text><text x="323" y="168" text-anchor="middle" fill="#cbd5e1" font-size="12">64 启发清单交叉</text>
+      <rect x="436" y="96" width="170" height="84" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="521" y="126" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="700">S2 定量锚点</text><text x="521" y="150" text-anchor="middle" fill="#cbd5e1" font-size="12">影长/视角/山脊仰角</text><text x="521" y="168" text-anchor="middle" fill="#cbd5e1" font-size="12">measure + DEM 拟合</text>
+      <rect x="634" y="96" width="170" height="84" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="719" y="126" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="700">S3 候选枚举</text><text x="719" y="150" text-anchor="middle" fill="#cbd5e1" font-size="12">地名/路网/风场/地标</text><text x="719" y="168" text-anchor="middle" fill="#cbd5e1" font-size="12">W1–W32 工作流</text>
+      <rect x="832" y="96" width="170" height="84" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="917" y="126" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="700">S4 定向排他</text><text x="917" y="150" text-anchor="middle" fill="#cbd5e1" font-size="12">卫星/街景/反证预测</text><text x="917" y="168" text-anchor="middle" fill="#cbd5e1" font-size="12">至少 1 项 survived</text>
+      <rect x="1030" y="96" width="130" height="84" rx="10" fill="#14532d" stroke="#22c55e"/><text x="1095" y="126" text-anchor="middle" fill="#bbf7d0" font-size="15" font-weight="700">S5 封案</text><text x="1095" y="150" text-anchor="middle" fill="#dcfce7" font-size="12">硬度/精度复核</text><text x="1095" y="168" text-anchor="middle" fill="#dcfce7" font-size="12">三坐标系交付</text>
+    </g>
+    <g stroke="#38bdf8" stroke-width="2" marker-end="url(#a2)">
+      <line x1="210" y1="138" x2="236" y2="138"/><line x1="408" y1="138" x2="434" y2="138"/><line x1="606" y1="138" x2="632" y2="138"/><line x1="804" y1="138" x2="830" y2="138"/><line x1="1002" y1="138" x2="1028" y2="138"/>
+    </g>
+    <path d="M1095 182 C1095 232, 620 232, 620 262" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a3)"/>
+    <rect x="360" y="262" width="520" height="44" rx="10" fill="#422006" stroke="#f59e0b"/>
+    <text x="620" y="290" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="600">卡住 / 反证 refuted → 回看原图、重开 S0/S1、列 2–3 个替代假设（G1/G2）</text>
+    <g font-size="13">
+      <rect x="40" y="332" width="355" height="72" rx="10" fill="#1e293b" stroke="#ef4444" stroke-opacity="0.6"/>
+      <text x="58" y="356" fill="#fca5a5" font-weight="700">F1–F5 反错案护栏</text>
+      <text x="58" y="378" fill="#cbd5e1" font-size="12">识图身份不是 fact · 证据硬度/可读性/精度</text>
+      <text x="58" y="394" fill="#cbd5e1" font-size="12">诊断性 tagging · 计量锚点 · survived 反证</text>
+      <rect x="410" y="332" width="355" height="72" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.6"/>
+      <text x="428" y="356" fill="#ddd6fe" font-weight="700">G1–G4 发散思维</text>
+      <text x="428" y="378" fill="#cbd5e1" font-size="12">星空/太阳优先做地点分析（纬度、朝向）</text>
+      <text x="428" y="394" fill="#cbd5e1" font-size="12">仅时间反演受「推算拍摄时间」开关约束</text>
+      <rect x="780" y="332" width="380" height="72" rx="10" fill="#1e293b" stroke="#22c55e" stroke-opacity="0.6"/>
+      <text x="798" y="356" fill="#bbf7d0" font-weight="700">诚实出口</text>
+      <text x="798" y="378" fill="#cbd5e1" font-size="12">结构性问题不可跳过；证据不足可低置信封案</text>
+      <text x="798" y="394" fill="#cbd5e1" font-size="12">明说首选/备选/置信度与缺口，不包装确定结论</text>
+    </g>
+  </g>
+</svg>
