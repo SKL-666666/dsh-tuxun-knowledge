@@ -1,4 +1,4 @@
-MIT License
+MIT License（含附加版权例外与使用限制，见文末）
 
 Copyright (c) 2026 dsh-tuxun-knowledge contributors
 
@@ -19,3 +19,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## 附加条款：版权例外与使用限制
+
+上述 MIT 授权仅适用于本仓库自行编写的代码、配置、提示词、流程示意图与说明文字，不包括下列内容：
+
+1. **第三方知识内容**：`data/knowledge.json` 收录的《图寻文档》原文，以及 `data/cue-atlas.json`、`data/catalog.json` 中由其衍生的摘录、摘要与线索条目，版权归原作者所有。它们仅随本插件在本机检索与阅读使用，不适用 MIT 授权，不得单独再分发、售卖、公开上传或用于训练数据集。
+2. **外部数据与素材**：运行期获取的 OpenStreetMap / Nominatim / Overpass、Open-Meteo、Esri 影像、KartaView 街景、Wikimedia 图片、高德注记与底图瓦片、百度识图结果，以及实机截图中包含的第三方界面、地图与图标，归各自数据源与权利人所有，须遵守其服务条款、署名要求与缓存/再分发限制。
+3. **商标与名称**：DeepSeek Harness、DSH 及相关名称归各自权利人所有；本仓库仅作兼容适配，不主张商标权。
+
+**使用限制**：本插件及其内置数据不得用于「开户」、作弊等领域，包括但不限于批量注册与实名开户、绕过风控或验证码、账号养号与身份冒用；游戏、考试、竞赛、平台活动与抽奖作弊；刷取权益、薅取新人福利、伪造定位打卡；以及将上述能力打包成服务提供给他人用于此类用途。违反本条限制即不再享有本仓库授权。
+
+**能力边界**：定位结论仅为基于可见线索与公开数据的概率性推断，无法保证推理出正确地点；不得作为导航、执法、金融、保险、应急处置等场景的唯一依据。

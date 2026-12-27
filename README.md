@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="#安装"><img src="https://img.shields.io/badge/version-0.30.2-a44a32?style=flat-square" alt="version"></a>
+  <a href="#安装"><img src="https://img.shields.io/badge/version-0.30.3-a44a32?style=flat-square" alt="version"></a>
   <a href="#工具箱"><img src="https://img.shields.io/badge/tools-19-2c4a5e?style=flat-square" alt="tools"></a>
   <a href="#地点分析与示范路径"><img src="https://img.shields.io/badge/heuristics-64%20%2B%2032-5c6b47?style=flat-square" alt="knowledge"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6b665b?style=flat-square" alt="license"></a>
+  <a href="#版权与开源协议"><img src="https://img.shields.io/badge/license-MIT%20%2B%20terms-6b665b?style=flat-square" alt="license"></a>
 </p>
 
 <p align="center">作者刷到 GPT6.3 的图寻演示，于是效仿着给 DeepSeek Harness 做了一套街景地理定位知识包：以 <strong>262 篇《图寻文档》</strong>和 <strong>19 件内置调用工具</strong>为底座，看图取证、地理实测、证据账本反证、三坐标系交付与地图工作台，免 Key 可用。</p>
@@ -29,7 +29,7 @@
 
 ## 目录
 
-[特色优势](#特色优势) · [功能一览](#功能一览) · [功能演示](#功能演示) · [具体使用方法](#具体使用方法) · [典型使用场景](#典型使用场景) · [工具调用示例](#工具调用示例) · [数据源与本地资产](#数据源与本地资产) · [图寻设置](#图寻设置) · [地图工作台](#地图工作台) · [证据账本](#证据账本) · [工具箱](#工具箱) · [地点分析与示范路径](#地点分析与示范路径) · [知识库与命令](#知识库与命令) · [用量与配额](#用量与配额) · [常见问题](#常见问题) · [安装](#安装) · [许可](#许可)
+[特色优势](#特色优势) · [功能一览](#功能一览) · [功能演示](#功能演示) · [具体使用方法](#具体使用方法) · [典型使用场景](#典型使用场景) · [工具调用示例](#工具调用示例) · [数据源与本地资产](#数据源与本地资产) · [图寻设置](#图寻设置) · [地图工作台](#地图工作台) · [证据账本](#证据账本) · [工具箱](#工具箱) · [地点分析与示范路径](#地点分析与示范路径) · [知识库与命令](#知识库与命令) · [用量与配额](#用量与配额) · [常见问题](#常见问题) · [能力边界](#能力边界) · [使用限制](#使用限制) · [安装](#安装) · [版权与开源协议](#版权与开源协议)
 
 ## 功能一览
 
@@ -187,6 +187,21 @@
 - **地图放对了但导航偏几百米？** 看结论里的 WGS-84、GCJ-02、BD-09 三套坐标，按导航软件所用坐标系取用；地图支持精确纠偏与候选点写回。
 - **时间到了工具会被禁用吗？** 不会。墙钟到点只提醒尽快收敛，不禁用工具、不拒绝取图；证据不足时可以如实给出首选、备选与缺口。
 
+## 能力边界
+
+**本插件无法保证推理出正确地点。** 所有定位结论都是基于画面可见线索与公开地理数据的推断，不是确定事实：
+
+- 截图分辨率、遮挡、反光、二次压缩、街景车代际与拍摄角度都会改变可读信息，同一张图可能得出不同候选。
+- 地名重名、卫星/街景覆盖缺口、上游限流与人机验证会直接限制可验证范围；查不到不等于不存在，查到也不等于匹配。
+- 模型能力直接影响推理深度；能力不足时可能出现候选过早锁定、线索误读或证据链不完整，输出应始终连同置信度与剩余未知一起阅读。
+- 三坐标系坐标仅供核对与参考，不得作为导航、执法、金融、保险、应急处置等场景的唯一依据；关键用途请以权威测绘与现场核验为准。
+
+## 使用限制
+
+本插件及其内置《图寻文档》数据**不得用于「开户」、作弊等领域**，包括但不限于：批量注册与实名开户、绕过风控或验证码、账号养号与身份冒用；游戏、考试、竞赛、平台活动与抽奖作弊；刷取权益、薅取新人福利、伪造定位打卡；以及将上述能力打包成服务提供给他人用于此类用途。
+
+项目面向地理定位学习、资料检索、证据推理研究与合法合规的看图分析。违反本条限制即不再享有本仓库授权。
+
 地图与面板服务只应在可信网络内访问，不要把 DSH 端口暴露给不可信网络，也不要把本地配额记录当作供应商账单。卫星/街景/瓦片保存到系统临时目录（默认 `os.tmpdir()/dsh-tuxun-artifacts`，可用 `DSH_TUXUN_ARTIFACT_DIR` 覆盖），长期保留与再分发请核对各数据源条款。
 
 ## 安装
@@ -197,7 +212,7 @@
 请帮我安装 https://github.com/SKL-666666/dsh-tuxun-knowledge 插件到本机的 DSH 上，并切换到图寻模式。
 ```
 
-手动安装：从 [Releases](https://github.com/SKL-666666/dsh-tuxun-knowledge/releases) 下载 `dsh-tuxun-knowledge-0.30.2.zip` 解压，然后在 DSH 插件管理里选择解压目录并重启；或在终端执行 `dsh plugin --profile desktop add "link:<解压目录>"`。提示词内嵌于 `cordis.patch.yml`，无需打包构建。
+手动安装：从 [Releases](https://github.com/SKL-666666/dsh-tuxun-knowledge/releases) 下载 `dsh-tuxun-knowledge-0.30.3.zip` 解压，然后在 DSH 插件管理里选择解压目录并重启；或在终端执行 `dsh plugin --profile desktop add "link:<解压目录>"`。提示词内嵌于 `cordis.patch.yml`，无需打包构建。
 
 ```text
 cordis.patch.yml           「图寻模式」预设与提示词（启发、示范路径、证据护栏）
@@ -211,6 +226,14 @@ data/                      knowledge.json / cue-atlas.json / catalog.json 等本
 docs/REFERENCE.md          完整技术参考
 ```
 
-## 许可
+## 版权与开源协议
 
-[MIT](LICENSE) · 《图寻文档》内容版权归原作者所有；卫星影像、街景与地图瓦片请遵守各自数据源条款。欢迎按 [CONTRIBUTING.md](CONTRIBUTING.md) 提交带证据的错案复盘与启发条目，版本沿革见 [CHANGELOG.md](CHANGELOG.md)。
+| 内容 | 权利归属与协议 |
+| --- | --- |
+| 本仓库自行编写的代码、配置、提示词、流程示意图与说明文字（`src/`、`client.js`、`cordis.patch.yml`、`assets/flow-*.svg` 等） | [MIT License](LICENSE)，Copyright (c) 2026 dsh-tuxun-knowledge contributors；须保留版权声明，并遵守文末「使用限制」 |
+| `data/knowledge.json` 收录的《图寻文档》原文及 `data/cue-atlas.json`、`data/catalog.json` 中由其衍生的摘录、摘要与线索条目 | 版权归原作者所有；仅随本插件在本机检索与阅读使用，**不适用 MIT 授权**，不得单独再分发、售卖、公开上传或用于训练数据集；请自行核对并尊重原作者权利 |
+| 4 张 `assets/screenshots/` 实机截图 | 为本项目界面演示截图，仅用于本文档展示；其中包含的第三方界面、地图与图标归各自权利人 |
+| 运行期获取的外部数据：OpenStreetMap / Nominatim / Overpass、Open-Meteo、Esri 影像、KartaView 街景、Wikimedia 图片、高德注记与 11 个底图瓦片、百度识图结果 | 归各自数据源与权利人所有，遵守其服务条款、署名要求与缓存/再分发限制；本插件不因 MIT 授权而授予这些内容的任何权利 |
+| DeepSeek Harness、DSH 及相关名称 | 归各自权利人所有，本仓库仅作兼容适配，不主张商标权 |
+
+完整条款见 [LICENSE](LICENSE)（MIT 正文＋附加版权例外与使用限制）。欢迎按 [CONTRIBUTING.md](CONTRIBUTING.md) 提交带证据的错案复盘与启发条目，版本沿革见 [CHANGELOG.md](CHANGELOG.md)。
