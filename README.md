@@ -5,7 +5,7 @@
 <h1 align="center">dsh-tuxun-knowledge</h1>
 
 <p align="center">
-  <a href="#安装与开发"><img src="https://img.shields.io/badge/DSH-plugin-0.29.7-a44a32?style=flat-square" alt="version"></a>
+  <a href="#安装与开发"><img src="https://img.shields.io/badge/DSH-plugin-0.29.8-a44a32?style=flat-square" alt="version"></a>
   <a href="#工具箱"><img src="https://img.shields.io/badge/tools-19-2c4a5e?style=flat-square" alt="tools"></a>
   <a href="#推理闭环"><img src="https://img.shields.io/badge/workflows-32%20%2B%2064-5c6b47?style=flat-square" alt="workflows"></a>
   <a href="#自检与测试"><img src="https://img.shields.io/badge/selftests-13%20passing-23211d?style=flat-square" alt="tests"></a>
@@ -104,6 +104,15 @@
 - **低置信出口**：只剩「证据不足」类提醒时，可在 `summary` 明写首选、备选、置信度低与具体缺口后 `close(acknowledgeWeak=true)`；工具保留警告计数，最终答复必须同样说明低置信与缺口。
 
 账本只做规则启发式与计数展示，不计算概率，也不替代人或模型的判断。
+
+## 实机截图
+
+以下四张取自 DSH 桌面端真实运行界面，分别对应设置、用量记账、推理输出与地图工作台：
+
+![实机 01 · 常驻左侧栏「图寻设置」](assets/screenshots/settings-panel.png)
+![实机 02 · 今日用量与账本记账](assets/screenshots/quota-ledger.png)
+![实机 03 · 定位结论、三坐标系与核心独立证据链](assets/screenshots/analysis-output.png)
+![实机 04 · 地图工作台、坐标系纠偏与证据账本](assets/screenshots/map-workbench.png)
 
 ## 工具箱
 
@@ -209,7 +218,7 @@ node scripts/visual-selftest.mjs
 cordis.patch.yml           「图寻模式」预设与全部提示词（F/G/S/W/64 启发）
 client.js                  左侧栏「图寻设置」+ 右侧栏「图寻地点图」（无构建）
 package.json               插件清单与版本
-assets/                    5 张手绘测绘风格 SVG 配图
+assets/                    5 张手绘测绘风格 SVG 配图 + screenshots/ 4 张实机截图
 src/index.js               19 个工具定义与注册、结果排版
 src/commands.js            /tuxun 斜杠命令
 src/knowledge.js           5 种检索模式、质量评估、别名与文章读取
