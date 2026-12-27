@@ -1,5 +1,7 @@
 # 街景地理定位 DSH 插件版 · 图寻模式
 
+> 本文件是 0.29.5 时期的完整技术参考归档；0.29.6 的视觉与 README 重整见根目录 [README.md](../README.md) 与 [CHANGELOG.md](../CHANGELOG.md)。
+
 这是一个可直接装进 DeepSeek Harness（DSH）的本地插件，包名 `dsh-tuxun-knowledge`，版本 `0.29.5`。它提供：
 
 - **0.28.0 会话级界面隔离（只改客户端/路由，不改工具权限）**：

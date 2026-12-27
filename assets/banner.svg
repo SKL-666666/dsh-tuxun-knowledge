@@ -1,38 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="图寻模式插件横幅">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="图寻模式 · 手绘测绘风格横幅">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a1528"/><stop offset="0.55" stop-color="#0f2440"/><stop offset="1" stop-color="#132b3a"/></linearGradient>
-    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#7dd3fc" stroke-opacity="0.08" stroke-width="1"/></pattern>
-    <radialGradient id="halo"><stop offset="0" stop-color="#38bdf8" stop-opacity="0.28"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+    <pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="7" r="0.6" fill="#8c8578" fill-opacity="0.22"/><circle cx="19" cy="21" r="0.5" fill="#8c8578" fill-opacity="0.18"/>
+      <path d="M0 28H28M28 0V28" fill="none" stroke="#8c8578" stroke-opacity="0.07" stroke-width="0.6"/>
+    </pattern>
   </defs>
-  <rect width="1200" height="340" fill="url(#bg)"/><rect width="1200" height="340" fill="url(#grid)"/>
-  <circle cx="965" cy="165" r="185" fill="url(#halo)"/>
-  <g opacity="0.9" transform="translate(970,170)">
-    <circle r="126" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.5"/>
-    <circle r="96" fill="none" stroke="#7dd3fc" stroke-opacity="0.22" stroke-dasharray="4 6"/>
-    <circle r="58" fill="none" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1.5"/>
-    <path d="M0 -142 L14 -10 L0 -28 L-14 -10 Z" fill="#f59e0b"/><path d="M0 142 L14 10 L0 28 L-14 10 Z" fill="#38bdf8" opacity="0.7"/>
-    <path d="M-142 0 L-10 -14 L-28 0 L-10 14 Z" fill="#38bdf8" opacity="0.7"/><path d="M142 0 L10 -14 L28 0 L10 14 Z" fill="#38bdf8" opacity="0.7"/>
-    <circle r="7" fill="#e2e8f0"/><circle cx="46" cy="-52" r="5" fill="#f59e0b"/><circle cx="-70" cy="38" r="4" fill="#a78bfa"/>
-    <path d="M-70 38 L46 -52" stroke="#a78bfa" stroke-opacity="0.5" stroke-dasharray="5 5"/>
-    <text x="0" y="-152" text-anchor="middle" fill="#7dd3fc" font-size="13" font-family="system-ui,sans-serif">N</text>
-    <text x="0" y="164" text-anchor="middle" fill="#7dd3fc" font-size="13" font-family="system-ui,sans-serif">S</text>
-    <text x="158" y="5" text-anchor="middle" fill="#7dd3fc" font-size="13" font-family="system-ui,sans-serif">E</text>
-    <text x="-158" y="5" text-anchor="middle" fill="#7dd3fc" font-size="13" font-family="system-ui,sans-serif">W</text>
-    <path d="M-95 -60 L-40 -95 L30 -80 L85 -20 L60 70 L-20 95 L-85 45 Z" fill="#38bdf8" fill-opacity="0.08" stroke="#38bdf8" stroke-opacity="0.45" stroke-dasharray="6 4"/>
+  <rect width="1200" height="340" fill="#f4efe4"/><rect width="1200" height="340" fill="url(#paper)"/>
+  <g stroke="#23211d" stroke-width="1" fill="none" opacity="0.75">
+    <rect x="28" y="22" width="1144" height="296"/>
+    <path d="M28 60H1172M28 268H1172"/>
+    <path d="M18 22h20M38 12v20M1162 22h20M1162 12v20M18 318h20M38 308v20M1162 318h20M1162 308v20"/>
   </g>
-  <g font-family="Microsoft YaHei,PingFang SC,system-ui,sans-serif">
-    <rect x="64" y="58" width="118" height="28" rx="14" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.4"/>
-    <text x="123" y="77" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="600">DeepSeek Harness 插件</text>
-    <text x="60" y="158" fill="#f8fafc" font-size="52" font-weight="700">街景地理定位 · 图寻模式</text>
-    <rect x="62" y="178" width="380" height="4" rx="2" fill="url(#glow)"/>
-    <text x="62" y="222" fill="#cbd5e1" font-size="19">本地知识库 × 证据账本 × 实时地理实测 × 11 层免 Key 地图 × 高强度推理预设</text>
-    <text x="62" y="258" fill="#94a3b8" font-size="15">从「看见什么」到「凭什么锁定」：每条线索可追溯、每个候选可反证、三坐标系同时交付</text>
-    <g transform="translate(62,284)" font-size="13">
-      <rect x="0" y="0" width="130" height="28" rx="6" fill="#1e293b" stroke="#334155"/><text x="65" y="19" text-anchor="middle" fill="#7dd3fc">19 个图寻工具</text>
-      <rect x="142" y="0" width="146" height="28" rx="6" fill="#1e293b" stroke="#334155"/><text x="215" y="19" text-anchor="middle" fill="#fcd34d">32 条示范思维链</text>
-      <rect x="300" y="0" width="146" height="28" rx="6" fill="#1e293b" stroke="#334155"/><text x="373" y="19" text-anchor="middle" fill="#86efac">64 条地点分析启发</text>
-      <rect x="458" y="0" width="130" height="28" rx="6" fill="#1e293b" stroke="#334155"/><text x="523" y="19" text-anchor="middle" fill="#c4b5fd">13 组离线自检</text>
-    </g>
+  <g stroke="#2c4a5e" stroke-width="0.9" fill="none" opacity="0.32">
+    <path d="M760 300 C790 250, 830 235, 880 248 C930 262, 970 210, 1010 190 C1060 165, 1110 180, 1150 140"/>
+    <path d="M740 285 C780 230, 825 212, 880 228 C935 244, 975 190, 1020 168 C1075 142, 1115 160, 1160 118"/>
+    <path d="M790 312 C820 270, 855 258, 900 270 C945 282, 985 232, 1030 212 C1080 190, 1125 205, 1165 165"/>
+    <path d="M820 326 C850 290, 885 280, 925 292 C970 304, 1010 255, 1055 236 C1100 216, 1135 230, 1170 195"/>
+  </g>
+  <g transform="translate(985,166)" stroke="#23211d" fill="none">
+    <circle r="86" stroke-width="1.2"/><circle r="74" stroke-width="0.6" stroke-dasharray="3 5"/><circle r="30" stroke-width="0.8"/>
+    <path d="M0 -112 L11 -12 L0 -24 L-11 -12 Z" fill="#a44a32" stroke-width="0.8"/>
+    <path d="M0 112 L11 12 L0 24 L-11 12 Z" fill="#f4efe4" stroke-width="0.8"/>
+    <path d="M-112 0 L-12 -11 L-24 0 L-12 11 Z" fill="#f4efe4" stroke-width="0.8"/>
+    <path d="M112 0 L12 -11 L24 0 L12 11 Z" fill="#f4efe4" stroke-width="0.8"/>
+    <path d="M-60 -60 L60 60 M-60 60 L60 -60" stroke-width="0.5" stroke-dasharray="2 6" opacity="0.55"/>
+    <circle r="3.5" fill="#23211d"/>
+    <text x="0" y="-120" text-anchor="middle" fill="#a44a32" stroke="none" font-family="Courier New,monospace" font-size="14" font-weight="bold">N</text>
+    <text x="0" y="132" text-anchor="middle" fill="#23211d" stroke="none" font-family="Courier New,monospace" font-size="12">S</text>
+    <text x="124" y="4" text-anchor="middle" fill="#23211d" stroke="none" font-family="Courier New,monospace" font-size="12">E</text>
+    <text x="-124" y="4" text-anchor="middle" fill="#23211d" stroke="none" font-family="Courier New,monospace" font-size="12">W</text>
+  </g>
+  <g font-family="Courier New,monospace" fill="#5c6b47" font-size="11">
+    <text x="1078" y="84" transform="rotate(-16 1078 84)">h ≈ φ  (Polaris)</text>
+    <text x="820" y="252" transform="rotate(-8 820 252)">WGS-84 → GCJ-02</text>
+    <text x="1088" y="248">N 39°54′ / E 116°24′</text>
+  </g>
+  <g font-family="Songti SC,STSong,SimSun,serif" fill="#23211d">
+    <text x="60" y="96" font-family="Courier New,monospace" font-size="12" letter-spacing="2" fill="#a44a32">FIELD NOTEBOOK · DSH PLUGIN · v0.29.6</text>
+    <text x="58" y="178" font-size="56" font-weight="700" letter-spacing="4">图寻模式</text>
+    <text x="62" y="215" font-size="22" fill="#3a3832">街景地理定位的取证、计量与反证工作台</text>
+  </g>
+  <path d="M60 234 C220 232, 380 236, 560 233" stroke="#a44a32" stroke-width="1.4" fill="none"/>
+  <g font-family="Songti SC,STSong,SimSun,serif" fill="#3a3832" font-size="14">
+    <text x="60" y="256">本地知识库 · 证据账本 · 十九件工具 · 十一层底图 · 三坐标系交付</text>
+    <text x="60" y="292" font-family="Courier New,monospace" font-size="11" fill="#6b665b">19 TOOLS / 32 WORKFLOWS / 64 HEURISTICS / 13 SELFTESTS / OFFLINE-FIRST</text>
+    <text x="880" y="296" font-family="Courier New,monospace" font-size="11" fill="#6b665b">PLATE 00  ·  EDITION 2026</text>
   </g>
 </svg>

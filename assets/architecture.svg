@@ -1,41 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="插件四层架构图">
-  <defs><pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94a3b8" stroke-opacity="0.07"/></pattern>
-  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker></defs>
-  <rect width="1200" height="520" fill="#0f172a"/><rect width="1200" height="520" fill="url(#g)"/>
-  <g font-family="Microsoft YaHei,PingFang SC,system-ui,sans-serif">
-    <text x="40" y="42" fill="#f8fafc" font-size="22" font-weight="700">系统架构 · 四层解耦</text>
-    <text x="40" y="66" fill="#94a3b8" font-size="13">Host 端模块与浏览器端模块分离；数据全部落在本机，地理服务免 Key 即可运行</text>
-    <!-- Layer 1 -->
-    <rect x="40" y="92" width="1120" height="86" rx="12" fill="#172554" stroke="#3b82f6" stroke-opacity="0.5"/>
-    <text x="60" y="118" fill="#93c5fd" font-size="14" font-weight="700">① 交互与推理层</text>
-    <g font-size="13">
-      <rect x="60" y="130" width="230" height="34" rx="7" fill="#1e3a8a"/><text x="175" y="152" text-anchor="middle" fill="#e0f2fe">cordis.patch.yml · 图寻模式预设</text>
-      <rect x="304" y="130" width="210" height="34" rx="7" fill="#1e3a8a"/><text x="409" y="152" text-anchor="middle" fill="#e0f2fe">client.js · 参数设置 + 地点图</text>
-      <rect x="528" y="130" width="210" height="34" rx="7" fill="#1e3a8a"/><text x="633" y="152" text-anchor="middle" fill="#e0f2fe">src/commands.js · /tuxun</text>
-      <rect x="752" y="130" width="388" height="34" rx="7" fill="#1e3a8a"/><text x="946" y="152" text-anchor="middle" fill="#e0f2fe">F1–F5 反错案 · S0–S5 六阶段 · W1–W32 思维链 · 64 启发</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="图 01 · 四层结构手绘图">
+  <defs><pattern id="p1" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="4" cy="9" r="0.5" fill="#8c8578" fill-opacity="0.18"/></pattern>
+  <marker id="ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L10 5L1 9" fill="none" stroke="#23211d" stroke-width="1.2"/></marker></defs>
+  <rect width="1200" height="520" fill="#f4efe4"/><rect width="1200" height="520" fill="url(#p1)"/>
+  <g stroke="#23211d" stroke-width="0.8" fill="none" opacity="0.5"><rect x="26" y="20" width="1148" height="480"/><path d="M26 74H1174"/></g>
+  <g font-family="Songti SC,STSong,SimSun,serif" fill="#23211d">
+    <text x="44" y="52" font-size="24" font-weight="700">图 01　四层结构：从提示词到外部测绘</text>
+    <text x="940" y="50" font-family="Courier New,monospace" font-size="11" fill="#6b665b">PLATE 01 / LOCAL-FIRST</text>
+  </g>
+  <g font-family="Songti SC,STSong,SimSun,serif" fill="#23211d">
+    <path d="M44 98 L1156 96 L1155 176 L45 178 Z" fill="#ece5d5" stroke="#23211d" stroke-width="1"/>
+    <text x="60" y="126" font-size="17" font-weight="700" fill="#a44a32">Ⅰ　预设与界面</text>
+    <g font-size="13" fill="#3a3832">
+      <text x="60" y="155" font-family="Courier New,monospace">cordis.patch.yml</text><text x="206" y="155">图寻模式预设 · F1–F5 / G1–G4 / S0–S5 / W1–W32 / 64 启发</text>
+      <text x="700" y="155" font-family="Courier New,monospace">client.js</text><text x="790" y="155">参数面板 + 地点图</text>
+      <text x="60" y="173" font-family="Courier New,monospace" font-size="11" fill="#6b665b">/tuxun  速查 · 读文 · 目录 · 状态</text>
     </g>
-    <!-- Layer 2 -->
-    <rect x="40" y="202" width="1120" height="116" rx="12" fill="#0c2b3a" stroke="#06b6d4" stroke-opacity="0.5"/>
-    <text x="60" y="228" fill="#67e8f9" font-size="14" font-weight="700">② 19 个图寻工具（src/index.js 注册）</text>
-    <g font-size="12">
-      <rect x="60" y="240" width="252" height="62" rx="7" fill="#164e63"/><text x="76" y="261" fill="#cffafe" font-weight="600">知识检索</text><text x="76" y="283" fill="#a5f3fc">kb_search · kb_read · kb_catalog</text>
-      <rect x="324" y="240" width="252" height="62" rx="7" fill="#164e63"/><text x="340" y="261" fill="#cffafe" font-weight="600">账本与配额</text><text x="340" y="283" fill="#a5f3fc">ledger · quota · enum</text>
-      <rect x="588" y="240" width="252" height="62" rx="7" fill="#164e63"/><text x="604" y="261" fill="#cffafe" font-weight="600">视觉与计划</text><text x="604" y="283" fill="#a5f3fc">image_view · visual_aid · cue_atlas · plan</text>
-      <rect x="852" y="240" width="288" height="62" rx="7" fill="#164e63"/><text x="868" y="261" fill="#cffafe" font-weight="600">地理实测与反查</text><text x="868" y="283" fill="#a5f3fc">geocode · roads · terrain · satellite</text><text x="868" y="298" fill="#a5f3fc">streetview · landmarks · measure · geo_cache · reverse_image</text>
+    <path d="M45 196 L1155 194 L1156 316 L44 318 Z" fill="#f0ebdf" stroke="#23211d" stroke-width="1"/>
+    <text x="60" y="222" font-size="17" font-weight="700" fill="#2c4a5e">Ⅱ　十九件工具（src/index.js）</text>
+    <g font-size="12.5" fill="#3a3832">
+      <path d="M60 236H340M360 236H640M660 236H940M960 236H1140" stroke="#8c8578" stroke-width="0.6"/>
+      <text x="60" y="258" font-weight="700">知识检索　3</text><text x="60" y="278" font-family="Courier New,monospace" font-size="11">kb_search / kb_read</text><text x="60" y="296" font-family="Courier New,monospace" font-size="11">kb_catalog · 五模式检索</text>
+      <text x="360" y="258" font-weight="700">账本与配额　3</text><text x="360" y="278" font-family="Courier New,monospace" font-size="11">ledger / quota / enum</text><text x="360" y="296" font-size="11">硬度审计 · 软提醒</text>
+      <text x="660" y="258" font-weight="700">视觉与计划　4</text><text x="660" y="278" font-family="Courier New,monospace" font-size="11">image_view / visual_aid</text><text x="660" y="296" font-family="Courier New,monospace" font-size="11">cue_atlas / plan</text>
+      <text x="960" y="258" font-weight="700">地理与反查　9</text><text x="960" y="278" font-family="Courier New,monospace" font-size="11">geocode · roads · terrain</text><text x="960" y="296" font-family="Courier New,monospace" font-size="11">satellite · streetview · …</text>
     </g>
-    <!-- Layer 3 -->
-    <rect x="40" y="342" width="1120" height="76" rx="12" fill="#2e1a47" stroke="#a78bfa" stroke-opacity="0.5"/>
-    <text x="60" y="368" fill="#ddd6fe" font-size="14" font-weight="700">③ 本地状态与知识资产（data/ · .work/）</text>
-    <g font-size="13" fill="#ede9fe">
-      <text x="60" y="396">knowledge.json 6.9 MB · cue-atlas.json 2.4 MB · catalog.json · fuzzy-aliases.json</text>
-      <text x="650" y="396">quota-policy.json · 证据账本 · 地理快照 · 只读 map 路由</text>
-    </g>
-    <!-- Layer 4 -->
-    <rect x="40" y="442" width="1120" height="60" rx="12" fill="#3b2411" stroke="#f59e0b" stroke-opacity="0.5"/>
-    <text x="60" y="468" fill="#fde68a" font-size="14" font-weight="700">④ 外部数据源（可离线降级）</text>
-    <text x="60" y="490" fill="#fef3c7" font-size="12">Nominatim / OSM Overpass / Open-Meteo 地形 / Esri 卫星 / KartaView 街景 / Wikimedia / 百度识图（可选） · 显式停用与上游限流生效</text>
-    <g stroke="#64748b" stroke-width="1.6" marker-end="url(#ar)">
-      <line x1="600" y1="178" x2="600" y2="200"/><line x1="600" y1="318" x2="600" y2="340"/><line x1="600" y1="418" x2="600" y2="440"/>
-    </g>
+    <path d="M44 336 L1156 334 L1155 414 L45 416 Z" fill="#ece5d5" stroke="#23211d" stroke-width="1"/>
+    <text x="60" y="364" font-size="17" font-weight="700" fill="#5c6b47">Ⅲ　本地档案（data/）</text>
+    <text x="60" y="392" font-family="Courier New,monospace" font-size="12" fill="#3a3832">knowledge.json 6.9MB (262 docs) · cue-atlas.json 2.4MB · catalog.json · fuzzy-aliases.json · quota-policy.json</text>
+    <text x="60" y="408" font-size="12" fill="#6b665b">证据账本、地理缓存、只读 /map 路由；状态原子写入，按文件串行</text>
+    <path d="M45 432 L1155 430 L1156 490 L44 492 Z" fill="#f0ebdf" stroke="#23211d" stroke-width="1"/>
+    <text x="60" y="458" font-size="17" font-weight="700" fill="#a44a32">Ⅳ　外部数据源（可显式停用）</text>
+    <text x="60" y="480" font-size="12" fill="#3a3832">Nominatim · OSM Overpass · Open-Meteo 地形 · Esri 影像 · KartaView 街景 · Wikimedia · 百度识图（可选）</text>
+  </g>
+  <g stroke="#23211d" stroke-width="1" fill="none" marker-end="url(#ink)">
+    <path d="M600 179 C604 186, 596 189, 600 194"/><path d="M600 319 C604 326, 596 329, 600 334"/><path d="M600 417 C604 424, 596 427, 600 430"/>
+  </g>
+  <g font-family="Courier New,monospace" font-size="11" fill="#6b665b">
+    <text x="1170" y="140" transform="rotate(90 1170 140)">margin note: 数据不离开本机</text>
+    <text x="44" y="508">注：上游限流 / 超时 / 覆盖缺口如实报告；引擎检索与地理实测只登记用量，不设死额度。</text>
   </g>
 </svg>
