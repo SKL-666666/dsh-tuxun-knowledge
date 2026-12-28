@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#安装"><img src="https://img.shields.io/badge/version-0.31.0-a44a32?style=flat-square" alt="version"></a>
+  <a href="#安装"><img src="https://img.shields.io/badge/version-0.32.0-a44a32?style=flat-square" alt="version"></a>
   <a href="#工具箱"><img src="https://img.shields.io/badge/tools-19-2c4a5e?style=flat-square" alt="tools"></a>
   <a href="#地点分析与示范路径"><img src="https://img.shields.io/badge/heuristics-64%20%2B%2032-5c6b47?style=flat-square" alt="knowledge"></a>
   <a href="#版权与开源协议"><img src="https://img.shields.io/badge/license-CC%20BY-NC%204.0-6b665b?style=flat-square" alt="license"></a>
@@ -214,11 +214,11 @@
 请帮我安装 https://github.com/SKL-666666/dsh-tuxun-knowledge 插件到本机的 DSH 上，并切换到图像定位模式。
 ```
 
-手动安装：从 [Releases](https://github.com/SKL-666666/dsh-tuxun-knowledge/releases) 下载 `dsh-tuxun-knowledge-0.31.0.zip` 解压，然后在 DSH 插件管理里选择解压目录并重启；或在终端执行 `dsh plugin --profile desktop add "link:<解压目录>"`。提示词内嵌于 `cordis.patch.yml`，无需打包构建。
+手动安装：从 [Releases](https://github.com/SKL-666666/dsh-tuxun-knowledge/releases) 下载 `dsh-tuxun-knowledge-0.32.0.zip` 解压，然后在 DSH 插件管理里选择解压目录并重启；或在终端执行 `dsh plugin --profile desktop add "link:<解压目录>"`。**单包自包含，无需再装 `dsh-tuxun-ui`**：`client.js`、设置/地图 Host 路由、19 个工具与 `/tuxun` 命令都在这一个包里，且全包只有一个活跃 Loader 来源，不会触发 `multiple active Loader sources` 导致入口消失，也不会出现「未声明可管理的组合包」卡片。提示词内嵌于 `cordis.patch.yml`，无需打包构建。
 
 ```text
-cordis.patch.yml           「图像定位模式」预设与提示词（启发、示范路径、证据护栏）
-client.js                  左侧栏「定位设置」+ 右侧栏「地点地图」
+cordis.patch.yml           「图像定位模式」预设与提示词（启发、示范路径、证据护栏）；根作用域常驻单一 Loader 条目
+client.js                  左侧栏「定位设置」+ 右侧栏「地点地图」（与包同名单一 Loader 来源，入口常驻）
 package.json               插件清单与版本
 assets/                    2 张流程示意图 + 4 张实机截图
 src/index.js               19 个工具定义与注册

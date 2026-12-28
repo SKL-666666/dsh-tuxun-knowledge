@@ -1,8 +1,11 @@
 # 更新日志
 
+- **0.32.0 稳定单包版**：把 0.31.1 拆出的 `dsh-tuxun-ui` 合并回 `dsh-tuxun-knowledge`，全包只保留一个活跃 Loader 来源 `dsh-tuxun-knowledge`（根作用域常驻注册客户端、设置/地图路由、19 工具与 `/tuxun`，预设只提供提示词与护栏）。解决 DSH 0.4.0-rc.1 升级后 `dsh-tuxun-ui` 在插件页显示「未声明可管理的组合包，无法使用」、以及 Release zip 需两包才能出 UI 的问题；单包下载解压即完整可用，入口常驻不消失。
+
 <details>
 <summary><strong>0.29.x · 推理护栏、发散思维与工作台</strong></summary>
 
+- **0.31.1** 彻底修复「定位设置」入口一段时间后消失：根因是根作用域常驻实例与「图像定位模式」预设内实例共用包名 `dsh-tuxun-knowledge`，DSH `client-modules` 的 `reconcilePackage` 判为 `multiple active Loader sources`，客户端组合失败导致槽位掉线。将常驻 UI 拆为独立包 `dsh-tuxun-ui`（`client.js` + 两个 Host 路由），`dsh-tuxun-knowledge` 只留预设内工具实例且不声明客户端半边；入口名「定位设置」不变，新增 `loader-check.mjs` 判重回归。
 - **0.29.6** 仓库图文重整：README 全面展开、取消折叠，补齐 19 工具表、64 启发分类、W1–W32 清单与证据账本说明；5 张配图改为纸面测绘/野外笔记风格的手绘 SVG（去霓虹渐变与卡片模板味），新增 `assets/field-notes.svg`；随 Release 打包可下载插件。
 - **0.29.8** README 新增「实机截图」一节，收录 4 张桌面端真实界面截图（设置、用量账本、定位结论、地图工作台），与 5 张手绘测绘 SVG 并存；随 Release 打包。
 - **0.30.0** 仓库与插件名统一为 `dsh-tuxun-knowledge`；README 改为面向使用者的功能/演示/用法/优势说明，4 张实机截图分散到对应功能章节，手绘配图替换为 2 张简洁流程示意图。

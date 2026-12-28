@@ -43,11 +43,13 @@ try {
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'dsh-tuxun-knowledge')
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
-  assert.equal(pkg.exports['./client'], './client.js')
+  assert.equal(pkg.exports['./client'], './client.js', '单包必须声明客户端半边')
   assert.equal(pkg.dsh?.client?.platform, 'web')
   assert.ok(pkg.files.includes('client.js'))
   const patch = await readFile(path.join(root, 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /tool-tuxun-ui[\s\S]*?uiOnly: true/)
+  assert.match(patch, /tool-tuxun-ui\s+name: dsh-tuxun-knowledge/)
+  assert.doesNotMatch(patch, /name: dsh-tuxun-ui/, '不得出现第二个包名，避免 multiple active Loader sources')
+  assert.equal((patch.match(/name: dsh-tuxun-knowledge/g) || []).length, 1, '全 patch 只有一处活跃 Loader 包名')
   assert.match(
     patch,
     /1\. 分析图片[\s\S]*?2\. 引擎搜索（不依赖、非默认步骤[\s\S]*?3\. 调用知识库[\s\S]*?4\. 查询地理数据[\s\S]*?5\. 确定位置/,
@@ -70,6 +72,7 @@ try {
   assert.match(patch, /大规模本地脚本枚举/)
   assert.match(patch, /E5\. \*\*引擎检索不设定死额度，只登记用量\*\*/)
   const clientSource = await readFile(path.join(root, 'client.js'), 'utf8')
+  assert.match(clientSource, /id: 'dsh-tuxun-knowledge'/, '客户端模块 id 必须与包名一致')
   assert.match(clientSource, /label: '定位设置'/, '左侧栏应保留定位设置入口')
   assert.match(clientSource, /id: MAP_TAB_ID/, '右侧栏应保留地点地图标签页')
   assert.match(

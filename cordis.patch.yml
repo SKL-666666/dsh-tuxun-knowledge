@@ -1,10 +1,10 @@
-# DSH bundle patch：声明一个「图像定位模式」agent preset；另在根作用域常驻一个
-# 只提供「定位设置」面板 Host 路由的桥接实例（uiOnly，不暴露工具/命令）。
+# DSH bundle patch：单一 Loader 来源 dsh-tuxun-knowledge 常驻注册客户端、设置/地图路由、
+# 19 个工具与 /tuxun 命令；另声明一个「图像定位模式」agent preset 提供提示词与推理护栏。
+# 全包只有这一个活跃 Loader 条目引用 dsh-tuxun-knowledge，避免 client-modules 的
+# multiple active Loader sources 组合失败与左侧栏入口间歇消失。
 - insert:
     - id: tool-tuxun-ui
       name: dsh-tuxun-knowledge
-      config:
-        uiOnly: true
     - id: preset-tuxun
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -340,8 +340,6 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
-          - id: tool-tuxun-knowledge
-            name: dsh-tuxun-knowledge
           - id: compaction
             name: cordis:group
             group: true

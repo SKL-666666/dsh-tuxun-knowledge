@@ -443,11 +443,17 @@ export const tools = [
 ]
 
 export function apply(ctx, config = {}) {
-  // bundle 中的常驻 UI 桥接实例只提供参数面板的 Host 路由；
-  // 5 个工具和 /tuxun 仍只属于「图像定位模式」预设内的实例，不污染其他模式。
+  // 单一 Loader 来源：常驻注册设置/地图 Host 路由、19 个工具、预算控制与 /tuxun 命令；
+  // 「图像定位模式」预设只提供提示词与推理护栏，不再重复声明同名包。
+  if (typeof ctx.inject === 'function') ctx.inject(['webServer'], webCtx => {
+    registerConfigRoute(webCtx)
+    registerMapRoute(webCtx)
+  })
+  else if (ctx.webServer) {
+    registerConfigRoute(ctx)
+    registerMapRoute(ctx)
+  }
   if (config?.uiOnly === true) {
-    if (typeof ctx.inject === 'function') ctx.inject(['webServer'], webCtx => { registerConfigRoute(webCtx); registerMapRoute(webCtx) })
-    else if (ctx.webServer) { registerConfigRoute(ctx); registerMapRoute(ctx) }
     return
   }
   for (const tool of tools) {
